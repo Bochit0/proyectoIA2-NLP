@@ -25,6 +25,11 @@ NOMBRES_INGRESO_FIJO = {
     "semana": "semanal", "quincena": "quincenal",
 }
 
+# comienzo de las palabras que dicen que tabla pide el usuario:
+# "gastos", "gaste", "gastado" / "egresos" / "salidas"  y  "ingresos", "ingresado" / "entradas"
+RAICES_GASTOS = ("gast", "egres", "salid")
+RAICES_INGRESOS = ("ingres", "entrad")
+
 
 def buscar_numeros(doc):
     # devuelve una lista de (inicio, fin, valor) con cada numero de la frase.
@@ -128,6 +133,19 @@ def extraer_ingreso_fijo(texto):
     }
 
 
+def extraer_tipo_tabla(doc):
+    # que tabla pide el usuario: "gasto" si habla solo de gastos, "ingreso" si habla solo de ingresos,
+    # y None si habla de los dos ("gastos e ingresos", "entradas y salidas") o de ninguno ("balance", "movimientos")
+    # el resultado se puede pasar directo a calculos.tabla(tipo=...)
+    hay_gastos = any(token.lower_.startswith(RAICES_GASTOS) for token in doc)
+    hay_ingresos = any(token.lower_.startswith(RAICES_INGRESOS) for token in doc)
+    if hay_gastos and not hay_ingresos:
+        return "gasto"
+    if hay_ingresos and not hay_gastos:
+        return "ingreso"
+    return None
+
+
 def extraer_datos(texto, hoy=None):
     # saca todos los datos que se puedan de la frase
     if hoy is None:
@@ -152,4 +170,5 @@ def extraer_datos(texto, hoy=None):
         "categoria": categoria,
         "necesario": categorias.es_necesario(doc, categoria),
         "periodo": periodo,
+        "tipo_tabla": extraer_tipo_tabla(doc),
     }

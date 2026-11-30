@@ -104,6 +104,41 @@ CATEGORIAS_NOMBRADAS = [
     ("compre entradas para el cine por 40 bs", "salidas"),
 ]
 
+# (frase, tipo de tabla) -- "gasto", "ingreso" o None (los dos, como "balance" o "movimientos")
+TIPOS_DE_TABLA = [
+    # las frases de ver_tabla de entrenamiento/frases.json
+    ("muestrame gastos de la semana", "gasto"),
+    ("dame gastos de la semana", "gasto"),
+    ("dame ingresos de la semana", "ingreso"),
+    ("dame el balance de mi semana", None),
+    ("muestrame la tabla del mes", None),
+    ("quiero ver mis gastos de la quincena", "gasto"),
+    ("lista de gastos de hoy", "gasto"),
+    ("dame el detalle de mis gastos del mes", "gasto"),
+    ("muestrame mis ingresos del mes", "ingreso"),
+    ("tabla de entradas y salidas de la semana", None),
+    ("ver mis movimientos de octubre", None),
+    ("dame el balance del mes pasado", None),
+    ("quiero ver la tabla de los ultimos 6 meses", None),
+    ("muestrame todo lo que gaste este año", "gasto"),
+    ("dame mis gastos e ingresos de la quincena", None),
+    ("tabla de gastos del mes pasado", "gasto"),
+    ("muestrame mis movimientos de hoy", None),
+    # con tildes y otras palabras para lo mismo
+    ("ver todo el dinero que gasté este año", "gasto"),
+    ("enséñame mis gastos de ayer", "gasto"),
+    ("lista de egresos de la semana", "gasto"),
+    ("detalle de mis salidas del mes", "gasto"),
+    ("dame solo los ingresos de octubre", "ingreso"),
+    ("quiero ver mis entradas de hoy", "ingreso"),
+    ("cuánto he ingresado: dame la tabla", "ingreso"),
+    ("muestrame mis ingresos y gastos del mes", None),
+    ("tabla de ingresos y egresos de la semana", None),
+    ("dame la tabla de gastos y entradas", None),
+    ("muéstrame todo", None),
+    ("dame el balance", None),
+]
+
 
 def probar_gastos():
     errores = 0
@@ -144,6 +179,16 @@ def probar_categorias_nombradas():
     return errores
 
 
+def probar_tipos_de_tabla():
+    errores = 0
+    for frase, tipo in TIPOS_DE_TABLA:
+        obtenido = extraer_datos(frase, HOY)["tipo_tabla"]
+        if obtenido != tipo:
+            errores += 1
+            print(f"FALLA: {frase}\n   esperado {tipo}\n   obtenido {obtenido}")
+    return errores
+
+
 def probar_ingresos_fijos():
     errores = 0
     for frase, nombre, frecuencia, monto in INGRESOS_FIJOS:
@@ -157,6 +202,7 @@ def probar_ingresos_fijos():
 
 
 if __name__ == "__main__":
-    errores = probar_gastos() + probar_periodos() + probar_categorias_nombradas() + probar_ingresos_fijos()
-    total = len(GASTOS) + len(PERIODOS) + len(CATEGORIAS_NOMBRADAS) + len(INGRESOS_FIJOS)
+    errores = (probar_gastos() + probar_periodos() + probar_categorias_nombradas()
+               + probar_tipos_de_tabla() + probar_ingresos_fijos())
+    total = len(GASTOS) + len(PERIODOS) + len(CATEGORIAS_NOMBRADAS) + len(TIPOS_DE_TABLA) + len(INGRESOS_FIJOS)
     print(f"\n{total - errores} de {total} frases correctas")
