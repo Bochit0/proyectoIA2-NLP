@@ -33,7 +33,7 @@ GASTOS = [
     ("perdí 10 bs", 10, "2026-11-30", False, "perdida", False),
     ("he gastado 15 bs en fotocopias", 15, "2026-11-30", False, "educacion", True),
     ("mañana pagaré 20 bs de luz", 20, "2026-12-01", True, "servicios", True),
-    ("voy a gastar 30 en el cine", 30, "2026-11-30", True, "salidas", False),
+    ("voy a gastar 30 en el cine", 30, "2026-11-30", True, "diversion", False),
     ("gastamos veinticinco bs en almuerzo", 25, "2026-11-30", False, "comida", True),
     ("el lunes compré una polera de 80 bs", 80, "2026-11-23", False, "ropa", False),
     ("hace 3 días gasté 9 bs en trufi", 9, "2026-11-27", False, "pasajes", True),
@@ -47,14 +47,14 @@ GASTOS = [
     ("gasté 50 bs en una chamarra pero no era necesario", 50, "2026-11-30", False, "ropa", False),
     ("compré pan en la mañana por 3 bs", 3, "2026-11-30", False, "canasta", True),
     ("antier gasté 15 en gasolina", 15, "2026-11-28", False, "pasajes", True),
-    ("el viernes pasado gasté 40 bs en cerveza", 40, "2026-11-27", False, "salidas", False),
+    ("el viernes pasado gasté 40 bs en cerveza", 40, "2026-11-27", False, "diversion", False),
     ("el próximo lunes voy a pagar 100 de internet", 100, "2026-12-07", True, "servicios", True),
     ("gasté 1.500 bs en la matrícula", 1500, "2026-11-30", False, "educacion", True),
     ("el 15 gasté 20 bs en almuerzo", 20, "2026-11-30", False, "comida", True),
     ("gasté 7 bs en algo raro", 7, "2026-11-30", False, None, False),
     ("pasado mañana pago 60 bs de agua", 60, "2026-12-02", True, "servicios", True),
     ("Gasté 35 Bs. en un TAXI", 35, "2026-11-30", False, "pasajes", True),
-    ("se me fueron treinta y cinco bs en la fiesta", 35, "2026-11-30", False, "salidas", False),
+    ("se me fueron treinta y cinco bs en la fiesta", 35, "2026-11-30", False, "diversion", False),
 ]
 
 # (frase, nombre del periodo, desde, hasta)  -- None si no hay periodo
@@ -77,7 +77,7 @@ PERIODOS = [
     ("cuánto dinero me queda", None, None, None),
 ]
 
-# (frase, categoria) -- el usuario dice el nombre de la categoria: "cuanto gaste en salidas"
+# (frase, categoria) -- el usuario dice el nombre de la categoria: "cuanto gaste en diversion"
 CATEGORIAS_NOMBRADAS = [
     ("cuanto gaste en canasta este mes", "canasta"),
     ("cuanto gaste en comida este mes", "comida"),
@@ -87,21 +87,27 @@ CATEGORIAS_NOMBRADAS = [
     ("cuanto gaste en servicios este mes", "servicios"),
     ("cuanto gaste en salud este mes", "salud"),
     ("cuanto gaste en educacion este mes", "educacion"),
-    ("cuanto gaste en salidas este mes", "salidas"),
+    ("cuanto gaste en diversion este mes", "diversion"),
     ("cuanto gaste en ropa este mes", "ropa"),
     ("cuánto gasté en educación", "educacion"),
     ("cuanto gaste en la salud", "salud"),
     ("cuanto gaste en servicios basicos", "servicios"),
-    ("cuanta plata gaste en salidas este mes", "salidas"),
+    ("cuanta plata gaste en diversion este mes", "diversion"),
+    ("cuánto gasté en diversión", "diversion"),
+    ("cuanto gaste en diversiones este mes", "diversion"),
     ("total gastado en pasajes", "pasajes"),
     ("gastos de antojos del mes", "antojos"),
-    # "salidas" con otro sentido: todo el dinero que sale, no la categoria
+    # "salidas" quiere decir dinero que sale (egresos): no es una categoria, no filtra nada
     ("tabla de entradas y salidas de la semana", None),
     ("salidas y entradas del mes", None),
     ("grafico de ingresos y salidas", None),
     ("total salida de hoy", None),
-    # "entradas" de un evento si es de la categoria salidas (por la palabra "cine")
-    ("compre entradas para el cine por 40 bs", "salidas"),
+    ("total salidas de hoy", None),
+    ("cuanto sumaron mis salidas este mes", None),
+    ("dame mis salidas de la semana", None),
+    ("cuanta plata gaste en salidas este mes", None),
+    # "entradas" de un evento si es de la categoria diversion (por la palabra "cine")
+    ("compre entradas para el cine por 40 bs", "diversion"),
 ]
 
 # (frase, tipo de tabla) -- "gasto", "ingreso" o None (los dos, como "balance" o "movimientos")

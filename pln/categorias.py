@@ -55,10 +55,11 @@ CATEGORIAS = {
                      "impresion", "impresión", "lapiz", "lápiz", "boligrafo", "bolígrafo",
                      "universidad", "colegio", "material", "mensualidad", "pension", "pensión", "educación"],
     },
-    "salidas": {
+    # no se llama "salidas" porque "salidas" tambien quiere decir dinero que sale ("total salidas", "mis salidas")
+    "diversion": {
         "necesario": False,
         "palabras": ["cine", "fiesta", "cerveza", "trago", "boliche", "discoteca", "karaoke",
-                     "juego", "concierto", "bar", "paseo"],
+                     "juego", "concierto", "bar", "paseo", "diversión"],
     },
     "ropa": {
         "necesario": False,
@@ -74,10 +75,7 @@ VERBOS_PERDIDA = {"perder", "caer", "robar"}
 PALABRAS_EXTRA = {"gusto", "antojo", "capricho", "extra", "innecesario", "lujo", "darme"}
 PALABRAS_NECESARIO = {"necesario", "necesaria", "necesidad", "obligatorio", "urgente"}
 
-# "entradas y salidas" es todo el dinero que entra y sale, no la categoria "salidas"
-PALABRAS_ENTRADAS = {"entrada", "entradas", "ingreso", "ingresos"}
-
-# el nombre de la categoria tambien cuenta como palabra suya: "cuanto gaste en salidas"
+# el nombre de la categoria tambien cuenta como palabra suya: "cuanto gaste en diversion"
 for _nombre, _datos in CATEGORIAS.items():
     if _nombre not in _datos["palabras"]:
         _datos["palabras"].append(_nombre)
@@ -111,17 +109,6 @@ def categoria_de_token(token):
     return None
 
 
-def es_entradas_y_salidas(doc, posicion):
-    # "entradas y salidas" o "salidas y entradas": no es la categoria "salidas"
-    if doc[posicion].lower_ != "salidas":
-        return False
-    antes = [token.lower_ for token in doc[max(0, posicion - 2):posicion]]
-    despues = [token.lower_ for token in doc[posicion + 1:posicion + 3]]
-    if len(antes) == 2 and antes[1] == "y" and antes[0] in PALABRAS_ENTRADAS:
-        return True
-    return len(despues) == 2 and despues[0] == "y" and despues[1] in PALABRAS_ENTRADAS
-
-
 def obtener_categoria(doc, nlp):
     # devuelve el nombre de la categoria o None si no reconoce ninguna palabra
     if _matcher is None:
@@ -134,12 +121,8 @@ def obtener_categoria(doc, nlp):
     # (posicion, categoria) de todo lo que se encontro
     encontrados = []
     for id_categoria, inicio, fin in _matcher(doc):
-        if es_entradas_y_salidas(doc, inicio):
-            continue
         encontrados.append((inicio, nlp.vocab.strings[id_categoria]))
     for token in doc:
-        if es_entradas_y_salidas(doc, token.i):
-            continue
         categoria = categoria_de_token(token)
         if categoria:
             encontrados.append((token.i, categoria))
