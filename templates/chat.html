@@ -7,7 +7,57 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='estilo.css') }}">
 </head>
 <body>
-    <h1>Controlador de gastos</h1>
-    <p>En construccion...</p>
+    <header>
+        <h1>Controlador de gastos</h1>
+        <form method="post" action="{{ url_for('limpiar') }}">
+            <button class="secundario">Borrar conversación</button>
+        </form>
+    </header>
+
+    <main class="chat">
+        {% if not mensajes %}
+        <div class="mensaje bot">
+            <p>¡Hola! Cuéntame tus gastos e ingresos como se lo contarías a un amigo, por ejemplo «esta mañana gasté 2 bs en pan». Escribe «ayuda» para ver todo lo que puedo hacer.</p>
+        </div>
+        {% endif %}
+
+        {% for m in mensajes %}
+        <div class="mensaje {{ m.quien }}">
+            <p>{{ m.texto }}</p>
+
+            {% if m.tabla %}
+            <div class="tabla">
+                <table>
+                    <thead>
+                        <tr>{% for columna in m.tabla.columnas %}<th>{{ columna }}</th>{% endfor %}</tr>
+                    </thead>
+                    <tbody>
+                        {% for fila in m.tabla.filas %}
+                        <tr>{% for celda in fila %}<td>{{ celda }}</td>{% endfor %}</tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% endif %}
+
+            {# los botones solo se muestran en el ultimo mensaje, los de antes ya no sirven #}
+            {% if loop.last and m.botones %}
+            <div class="botones">
+                {% for b in m.botones %}
+                <form method="post" action="{{ url_for('boton') }}">
+                    <input type="hidden" name="texto" value="{{ b.texto }}">
+                    <button name="valor" value="{{ b.valor }}">{{ b.texto }}</button>
+                </form>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </main>
+
+    <form class="entrada" method="post" action="{{ url_for('mensaje') }}">
+        <input type="text" id="final" name="texto" placeholder="Escribe tu mensaje..." autocomplete="off" autofocus required>
+        <button type="submit">Enviar</button>
+    </form>
 </body>
 </html>
