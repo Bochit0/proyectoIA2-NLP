@@ -1,5 +1,5 @@
-# Calculos con el dinero: cobros de los ingresos fijos, saldo y saldo por periodo.
-# (totales, tablas, estadisticas y estimaciones se agregan despues en este mismo archivo)
+# Calculos con el dinero: cobros de los ingresos fijos, saldo, totales y tabla por periodo.
+# (estadisticas y estimaciones se agregan despues en este mismo archivo)
 #
 # Las fechas entran y salen como texto "AAAA-MM-DD", igual que en almacen.py.
 # "hoy" es un date (como en interprete.py); si no se pasa se usa la fecha de la computadora.
@@ -15,7 +15,9 @@
 #                    empezo el 31: cobra el 15 y el ultimo dia del mes)
 #       mensual -> el mismo dia de cada mes (si el mes no tiene ese dia, cobra el ultimo dia del mes)
 #   - un ingreso fijo deja de cobrar el dia "hasta" (ese dia ya no cobra)
-#   - lo que tiene fecha despues de hoy todavia no paso, asi que no cuenta en el saldo
+#   - lo que tiene fecha despues de hoy todavia no paso, asi que no cuenta (ni en el saldo, ni en los totales, ni en la tabla)
+#   - si no se dice el periodo (desde y hasta en None) se usa este mes: del dia 1 hasta hoy
+#   - en la tabla los ingresos fijos salen como filas de tipo "ingreso" con categoria "ingreso fijo"
 
 from datetime import date, timedelta
 
@@ -104,12 +106,14 @@ def sumar_ingresos_fijos(datos, desde, hasta):
     return total
 
 
-def sumar_movimientos(datos, desde, hasta, tipo):
+def sumar_movimientos(datos, desde, hasta, tipo, categoria=None):
     # centavos de los movimientos de ese tipo ("gasto" o "ingreso") entre desde y hasta (incluidos)
+    # si se pasa categoria, solo cuentan los de esa categoria
     total = 0
     for movimiento in datos["movimientos"]:
         if movimiento["tipo"] == tipo and desde <= movimiento["fecha"] <= hasta:
-            total += a_centavos(movimiento["monto"])
+            if categoria is None or movimiento["categoria"] == categoria:
+                total += a_centavos(movimiento["monto"])
     return total
 
 
@@ -131,3 +135,88 @@ def saldo(hoy=None, ruta=almacen.RUTA_DATOS):
     if hoy is None:
         hoy = date.today()
     return saldo_periodo(DESDE_SIEMPRE, hoy.isoformat(), hoy, ruta)
+
+
+def este_mes(hoy=None):
+    # periodo por defecto cuando el usuario no dice cual: del dia 1 del mes hasta hoy
+    if hoy is None:
+        hoy = date.today()
+    return hoy.replace(day=1).isoformat(), hoy.isoformat()
+
+
+def periodo_a_usar(desde, hasta, hoy):
+    # si no se dijo el periodo se usa este mes; "hasta" nunca pasa de hoy (lo futuro no cuenta)
+    if desde is None and hasta is None:
+        desde, hasta = este_mes(hoy)
+    elif desde is None or hasta is None:
+        raise ValueError("hay que dar desde y hasta, o ninguno de los dos")
+    return desde, min(hasta, hoy.isoformat())
+
+
+def total_gastado(desde=None, hasta=None, categoria=None, hoy=None, ruta=almacen.RUTA_DATOS):
+    # cuanto se gasto entre desde y hasta (si no se dice el periodo, este mes)
+    # si se pasa categoria, solo cuentan los gastos de esa categoria
+    if hoy is None:
+        hoy = date.today()
+    desde, hasta = periodo_a_usar(desde, hasta, hoy)
+
+    datos = almacen.cargar_datos(ruta)
+    return a_bolivianos(sumar_movimientos(datos, desde, hasta, "gasto", categoria))
+
+
+def total_ingresado(desde=None, hasta=None, hoy=None, ruta=almacen.RUTA_DATOS):
+    # cuanto entro entre desde y hasta, contando los ingresos fijos (si no se dice el periodo, este mes)
+    if hoy is None:
+        hoy = date.today()
+    desde, hasta = periodo_a_usar(desde, hasta, hoy)
+
+    datos = almacen.cargar_datos(ruta)
+    ingresos = sumar_movimientos(datos, desde, hasta, "ingreso") + sumar_ingresos_fijos(datos, desde, hasta)
+    return a_bolivianos(ingresos)
+
+
+def filas_ingresos_fijos(datos, desde, hasta):
+    # cada cobro de un ingreso fijo como una fila de la tabla (con los mismos campos que un movimiento)
+    filas = []
+    for ingreso in datos["ingresos_fijos"]:
+        for fecha in cobros_ingreso_fijo(ingreso, desde, hasta):
+            filas.append({
+                "id": None,
+                "tipo": "ingreso",
+                "monto": ingreso["monto"],
+                "categoria": "ingreso fijo",
+                "necesario": None,
+                "fecha": fecha,
+                "texto": ingreso["nombre"],
+            })
+    return filas
+
+
+def tabla(desde=None, hasta=None, tipo=None, categoria=None, hoy=None, ruta=almacen.RUTA_DATOS):
+    # filas entre desde y hasta (si no se dice el periodo, este mes), ordenadas por fecha
+    # tipo: "gasto", "ingreso" o None para los dos (balance)
+    # categoria: si se pasa, solo las filas de esa categoria
+    if tipo is not None and tipo not in almacen.TIPOS:
+        raise ValueError(f"tipo invalido: {tipo}")
+    if hoy is None:
+        hoy = date.today()
+    desde, hasta = periodo_a_usar(desde, hasta, hoy)
+
+    datos = almacen.cargar_datos(ruta)
+    filas = []
+    for movimiento in datos["movimientos"]:
+        if desde <= movimiento["fecha"] <= hasta:
+            filas.append(movimiento)
+    filas = filas + filas_ingresos_fijos(datos, desde, hasta)
+
+    resultado = []
+    for fila in filas:
+        if tipo is not None and fila["tipo"] != tipo:
+            continue
+        if categoria is not None and fila["categoria"] != categoria:
+            continue
+        resultado.append(fila)
+
+    # primero por fecha; el mismo dia, en el orden en que se anotaron (los ingresos fijos no tienen id y van primero)
+    resultado.sort(key=lambda fila: (fila["fecha"], fila["id"] or 0))
+    return resultado

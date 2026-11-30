@@ -1,4 +1,4 @@
-# Pruebas de finanzas/calculos.py (cobros de ingresos fijos y saldo) y de fechas.sumar_meses
+# Pruebas de finanzas/calculos.py (cobros de ingresos fijos, saldo, totales y tabla) y de fechas.sumar_meses
 # Ejecutar desde la carpeta del proyecto:  python -m pruebas.prueba_calculos
 #
 # "hoy" se fija en el lunes 30/11/2026 para que las pruebas den siempre lo mismo.
@@ -20,6 +20,25 @@ def ruta_temporal(carpeta):
 def ingreso_fijo(frecuencia, desde, hasta=None, monto=100):
     # un ingreso fijo como los que guarda almacen.py, para probar los cobros sin archivo
     return {"id": 1, "nombre": "prueba", "monto": monto, "frecuencia": frecuencia, "desde": desde, "hasta": hasta}
+
+
+def preparar_datos(ruta):
+    # un poco de todo para probar totales y tabla:
+    #   mesada de 500 (cobra 15/09 y 15/10, la cierra la nueva del 1 de noviembre)
+    #   mesada de 600 (cobra el 1 de noviembre)
+    #   beca semanal de 80.50 desde el lunes 5/10 que se quita el 20/11 (cobra 7 veces: hasta el 16/11)
+    #   gastos de varias categorias, un ingreso suelto y dos cosas que todavia no pasaron (diciembre)
+    almacen.definir_ingreso_fijo("mesada", 500, "mensual", "2026-09-15", ruta)
+    almacen.definir_ingreso_fijo("mesada", 600, "mensual", "2026-11-01", ruta)
+    almacen.definir_ingreso_fijo("beca", 80.5, "semanal", "2026-10-05", ruta)
+    almacen.quitar_ingreso_fijo("beca", "2026-11-20", ruta)
+    almacen.agregar_movimiento("gasto", 100, "comida", True, "2026-10-31", "fin de octubre", ruta)
+    almacen.agregar_movimiento("gasto", 20, "pasajes", True, "2026-11-05", "pasaje", ruta)
+    almacen.agregar_movimiento("gasto", 30.25, "comida", True, "2026-11-10", "almuerzo", ruta)
+    almacen.agregar_movimiento("gasto", 45, "antojos", False, "2026-11-29", "pizza", ruta)
+    almacen.agregar_movimiento("ingreso", 150, "extra", None, "2026-11-15", "trabajito", ruta)
+    almacen.agregar_movimiento("gasto", 999, "comida", True, "2026-12-01", "mañana pagare", ruta)
+    almacen.agregar_movimiento("ingreso", 70, "extra", None, "2026-12-03", "me van a pagar", ruta)
 
 
 def prueba_sumar_meses():
@@ -246,6 +265,160 @@ def prueba_sin_errores_de_decimales():
     assert calculos.a_bolivianos(-200) == -2
 
 
+def prueba_este_mes():
+    assert calculos.este_mes(date(2026, 11, 30)) == ("2026-11-01", "2026-11-30")
+    assert calculos.este_mes(date(2026, 12, 1)) == ("2026-12-01", "2026-12-01")
+    assert calculos.este_mes(date(2027, 2, 15)) == ("2027-02-01", "2027-02-15")
+
+
+def prueba_periodo_incompleto():
+    # o se da desde y hasta, o ninguno de los dos
+    with tempfile.TemporaryDirectory() as carpeta:
+        ruta = ruta_temporal(carpeta)
+        for llamada in (
+            lambda: calculos.total_gastado(desde="2026-11-01", hoy=HOY, ruta=ruta),
+            lambda: calculos.total_ingresado(hasta="2026-11-30", hoy=HOY, ruta=ruta),
+            lambda: calculos.tabla(desde="2026-11-01", hoy=HOY, ruta=ruta),
+        ):
+            try:
+                llamada()
+                assert False, "deberia fallar si falta desde o hasta"
+            except ValueError:
+                pass
+
+
+def prueba_total_gastado():
+    with tempfile.TemporaryDirectory() as carpeta:
+        ruta = ruta_temporal(carpeta)
+        preparar_datos(ruta)
+        # sin periodo es este mes: 20 + 30.25 + 45 (lo de diciembre todavia no paso)
+        assert calculos.total_gastado(hoy=HOY, ruta=ruta) == 95.25
+        assert calculos.total_gastado("2026-10-01", "2026-10-31", hoy=HOY, ruta=ruta) == 100
+        # un periodo que llega hasta el futuro se corta en hoy
+        assert calculos.total_gastado("2026-11-01", "2026-12-31", hoy=HOY, ruta=ruta) == 95.25
+        # un periodo que todavia no empezo
+        assert calculos.total_gastado("2026-12-01", "2026-12-31", hoy=HOY, ruta=ruta) == 0
+
+        # por categoria
+        assert calculos.total_gastado(categoria="comida", hoy=HOY, ruta=ruta) == 30.25
+        assert calculos.total_gastado(categoria="pasajes", hoy=HOY, ruta=ruta) == 20
+        assert calculos.total_gastado("2026-10-01", "2026-11-30", categoria="comida", hoy=HOY, ruta=ruta) == 130.25
+        assert calculos.total_gastado(categoria="salud", hoy=HOY, ruta=ruta) == 0
+        # "extra" es la categoria de un ingreso, no de un gasto
+        assert calculos.total_gastado(categoria="extra", hoy=HOY, ruta=ruta) == 0
+
+    with tempfile.TemporaryDirectory() as carpeta:
+        assert calculos.total_gastado(hoy=HOY, ruta=ruta_temporal(carpeta)) == 0
+
+
+def prueba_total_ingresado():
+    with tempfile.TemporaryDirectory() as carpeta:
+        ruta = ruta_temporal(carpeta)
+        preparar_datos(ruta)
+        # noviembre: mesada 600 + becas del 2, 9 y 16 (3 x 80.50) + 150 suelto
+        assert calculos.total_ingresado(hoy=HOY, ruta=ruta) == 991.5
+        # octubre: mesada 500 del 15 + becas del 5, 12, 19 y 26 (4 x 80.50)
+        assert calculos.total_ingresado("2026-10-01", "2026-10-31", hoy=HOY, ruta=ruta) == 822
+        assert calculos.total_ingresado("2026-09-01", "2026-09-30", hoy=HOY, ruta=ruta) == 500
+        # se corta en hoy: ni los 70 del 3 de diciembre ni la mesada del 1 de diciembre
+        assert calculos.total_ingresado("2026-11-01", "2026-12-31", hoy=HOY, ruta=ruta) == 991.5
+
+
+def prueba_tabla():
+    with tempfile.TemporaryDirectory() as carpeta:
+        ruta = ruta_temporal(carpeta)
+        preparar_datos(ruta)
+
+        # sin periodo es este mes y sale ordenada por fecha (sin lo de diciembre)
+        filas = calculos.tabla(hoy=HOY, ruta=ruta)
+        assert [f["fecha"] for f in filas] == [
+            "2026-11-01", "2026-11-02", "2026-11-05", "2026-11-09",
+            "2026-11-10", "2026-11-15", "2026-11-16", "2026-11-29"]
+        # los ingresos fijos salen como filas de ingreso
+        assert filas[0] == {"id": None, "tipo": "ingreso", "monto": 600, "categoria": "ingreso fijo",
+                            "necesario": None, "fecha": "2026-11-01", "texto": "mesada"}
+
+        # por tipo
+        gastos = calculos.tabla(tipo="gasto", hoy=HOY, ruta=ruta)
+        assert [f["categoria"] for f in gastos] == ["pasajes", "comida", "antojos"]
+        ingresos = calculos.tabla(tipo="ingreso", hoy=HOY, ruta=ruta)
+        assert [f["texto"] for f in ingresos] == ["mesada", "beca", "beca", "trabajito", "beca"]
+
+        # por categoria
+        comida = calculos.tabla(categoria="comida", hoy=HOY, ruta=ruta)
+        assert [(f["fecha"], f["monto"]) for f in comida] == [("2026-11-10", 30.25)]
+        fijos = calculos.tabla(categoria="ingreso fijo", hoy=HOY, ruta=ruta)
+        assert len(fijos) == 4
+        assert calculos.tabla(categoria="salud", hoy=HOY, ruta=ruta) == []
+
+        # otro periodo
+        octubre = calculos.tabla("2026-10-01", "2026-10-31", tipo="gasto", hoy=HOY, ruta=ruta)
+        assert [f["monto"] for f in octubre] == [100]
+        assert calculos.tabla("2026-12-01", "2026-12-31", hoy=HOY, ruta=ruta) == []
+
+        try:
+            calculos.tabla(tipo="deuda", hoy=HOY, ruta=ruta)
+            assert False, "deberia fallar con un tipo que no existe"
+        except ValueError:
+            pass
+
+    with tempfile.TemporaryDirectory() as carpeta:
+        assert calculos.tabla(hoy=HOY, ruta=ruta_temporal(carpeta)) == []
+
+
+def prueba_tabla_mismo_dia_en_orden_de_anotacion():
+    with tempfile.TemporaryDirectory() as carpeta:
+        ruta = ruta_temporal(carpeta)
+        # se anotan fuera de orden de fecha
+        almacen.agregar_movimiento("gasto", 5, "comida", True, "2026-11-25", "primero", ruta)
+        almacen.agregar_movimiento("gasto", 6, "comida", True, "2026-11-10", "antes", ruta)
+        almacen.agregar_movimiento("gasto", 7, "comida", True, "2026-11-25", "segundo", ruta)
+        # un ingreso fijo que cobra ese mismo dia sale antes (no tiene id)
+        almacen.definir_ingreso_fijo("mesada", 600, "mensual", "2026-11-25", ruta)
+        textos = [f["texto"] for f in calculos.tabla(hoy=HOY, ruta=ruta)]
+        assert textos == ["antes", "mesada", "primero", "segundo"]
+
+
+def prueba_tabla_incluye_los_dos_extremos():
+    # los dias "desde" y "hasta" cuentan; el dia anterior y el siguiente no
+    with tempfile.TemporaryDirectory() as carpeta:
+        ruta = ruta_temporal(carpeta)
+        almacen.agregar_movimiento("gasto", 1, "comida", True, "2026-10-31", "antes", ruta)
+        almacen.agregar_movimiento("gasto", 2, "comida", True, "2026-11-01", "primer dia", ruta)
+        almacen.agregar_movimiento("gasto", 3, "comida", True, "2026-11-29", "dentro", ruta)
+        almacen.agregar_movimiento("gasto", 4, "comida", True, "2026-11-30", "ultimo dia", ruta)
+        almacen.agregar_movimiento("gasto", 5, "comida", True, "2026-12-01", "despues", ruta)
+
+        textos = [f["texto"] for f in calculos.tabla("2026-11-01", "2026-11-30", hoy=date(2026, 12, 15), ruta=ruta)]
+        assert textos == ["primer dia", "dentro", "ultimo dia"]
+        total = calculos.total_gastado("2026-11-01", "2026-11-30", hoy=date(2026, 12, 15), ruta=ruta)
+        assert total == 2 + 3 + 4
+
+
+def prueba_tabla_cuadra_con_el_saldo():
+    # para cualquier periodo: ingresos de la tabla - gastos de la tabla = saldo del periodo,
+    # y los totales son la suma de las filas de su tipo
+    with tempfile.TemporaryDirectory() as carpeta:
+        ruta = ruta_temporal(carpeta)
+        preparar_datos(ruta)
+        periodos = [
+            ("2026-09-01", "2026-09-30"),
+            ("2026-10-01", "2026-10-31"),
+            ("2026-11-01", "2026-11-30"),
+            ("2026-09-01", "2026-12-31"),
+            (calculos.DESDE_SIEMPRE, "2026-11-30"),
+        ]
+        for desde, hasta in periodos:
+            filas = calculos.tabla(desde, hasta, hoy=HOY, ruta=ruta)
+            ingresos = sum(calculos.a_centavos(f["monto"]) for f in filas if f["tipo"] == "ingreso")
+            gastos = sum(calculos.a_centavos(f["monto"]) for f in filas if f["tipo"] == "gasto")
+
+            saldo = calculos.saldo_periodo(desde, hasta, HOY, ruta)
+            assert calculos.a_centavos(saldo) == ingresos - gastos
+            assert calculos.a_centavos(calculos.total_ingresado(desde, hasta, hoy=HOY, ruta=ruta)) == ingresos
+            assert calculos.a_centavos(calculos.total_gastado(desde, hasta, hoy=HOY, ruta=ruta)) == gastos
+
+
 if __name__ == "__main__":
     pruebas = [
         prueba_sumar_meses,
@@ -264,6 +437,14 @@ if __name__ == "__main__":
         prueba_saldo_periodo,
         prueba_cambio_y_fin_de_mesada,
         prueba_sin_errores_de_decimales,
+        prueba_este_mes,
+        prueba_periodo_incompleto,
+        prueba_total_gastado,
+        prueba_total_ingresado,
+        prueba_tabla,
+        prueba_tabla_mismo_dia_en_orden_de_anotacion,
+        prueba_tabla_incluye_los_dos_extremos,
+        prueba_tabla_cuadra_con_el_saldo,
     ]
     for prueba in pruebas:
         prueba()
