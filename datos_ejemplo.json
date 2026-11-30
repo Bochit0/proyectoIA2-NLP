@@ -1,6 +1,6 @@
 {
   "ingresos_fijos": [
-    {"monto": 3000, "frecuencia": "mensual", "dia": 1, "desde": "2026-11-01"}
+    {"id": 1, "nombre": "mesada", "monto": 600, "frecuencia": "mensual", "desde": "2026-11-01", "hasta": null}
   ],
   "movimientos": [
     {"id": 1, "tipo": "gasto", "monto": 9, "categoria": "pasajes", "necesario": true, "fecha": "2026-11-28", "texto": "hoy gaste 9 bs en pasaje"},
