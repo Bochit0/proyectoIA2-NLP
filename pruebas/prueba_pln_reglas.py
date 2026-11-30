@@ -123,6 +123,12 @@ CATEGORIAS_NOMBRADAS = [
     ("cuanto sumaron mis salidas este mes", None),
     ("dame mis salidas de la semana", None),
     ("cuanta plata gaste en salidas este mes", None),
+    ("total salidas del mes", None),
+    ("mis salidas de la semana", None),
+    ("gastos y salidas", None),
+    ("tabla de salidas e ingresos", None),
+    ("entradas, salidas y saldo", None),
+    ("entradas y las salidas", None),
     # "entradas" de un evento si es de la categoria diversion (por la palabra "cine")
     ("compre entradas para el cine por 40 bs", "diversion"),
 ]

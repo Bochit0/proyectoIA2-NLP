@@ -414,6 +414,36 @@ def prueba_tabla_incluye_los_dos_extremos():
         assert total == 2 + 3 + 4
 
 
+def prueba_tabla_cruza_el_cambio_de_año():
+    # periodo del 20/12/2026 al 10/01/2027: cobros, gastos e ingresos de los dos años
+    with tempfile.TemporaryDirectory() as carpeta:
+        ruta = ruta_temporal(carpeta)
+        almacen.definir_ingreso_fijo("quincena", 300, "quincenal", "2026-11-05", ruta)   # cobra el 5 y el 20
+        almacen.definir_ingreso_fijo("mesada", 600, "mensual", "2026-12-31", ruta)       # cobra el 31
+        almacen.agregar_movimiento("gasto", 10, "comida", True, "2026-12-20", "antes del cambio", ruta)
+        almacen.agregar_movimiento("gasto", 20, "comida", True, "2026-12-31", "ultimo dia del año", ruta)
+        almacen.agregar_movimiento("gasto", 30, "pasajes", True, "2027-01-01", "primer dia del año", ruta)
+        almacen.agregar_movimiento("ingreso", 50, "extra", None, "2027-01-10", "ultimo dia del periodo", ruta)
+        almacen.agregar_movimiento("gasto", 99, "comida", True, "2027-01-11", "un dia despues del periodo", ruta)
+
+        hoy = date(2027, 1, 15)
+        filas = calculos.tabla("2026-12-20", "2027-01-10", hoy=hoy, ruta=ruta)
+        # ordenadas por fecha; el mismo dia, los ingresos fijos primero
+        assert [(f["fecha"], f["texto"]) for f in filas] == [
+            ("2026-12-20", "quincena"), ("2026-12-20", "antes del cambio"),
+            ("2026-12-31", "mesada"), ("2026-12-31", "ultimo dia del año"),
+            ("2027-01-01", "primer dia del año"),
+            ("2027-01-05", "quincena"),
+            ("2027-01-10", "ultimo dia del periodo")]
+
+        # ingresos: 300 + 600 + 300 + 50 = 1250   gastos: 10 + 20 + 30 = 60
+        assert calculos.total_ingresado("2026-12-20", "2027-01-10", hoy=hoy, ruta=ruta) == 1250
+        assert calculos.total_gastado("2026-12-20", "2027-01-10", hoy=hoy, ruta=ruta) == 60
+        assert calculos.saldo_periodo("2026-12-20", "2027-01-10", hoy, ruta) == 1190
+        # si hoy es el 5 de enero, lo del 10 de enero todavia no paso (pero si el cobro del 5)
+        assert calculos.saldo_periodo("2026-12-20", "2027-01-10", date(2027, 1, 5), ruta) == 1200 - 60
+
+
 def prueba_tabla_cuadra_con_el_saldo():
     # para cualquier periodo: ingresos de la tabla - gastos de la tabla = saldo del periodo,
     # y los totales son la suma de las filas de su tipo
@@ -464,6 +494,7 @@ if __name__ == "__main__":
         prueba_tabla,
         prueba_tabla_mismo_dia_en_orden_de_anotacion,
         prueba_tabla_incluye_los_dos_extremos,
+        prueba_tabla_cruza_el_cambio_de_año,
         prueba_tabla_cuadra_con_el_saldo,
     ]
     for prueba in pruebas:

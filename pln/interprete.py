@@ -137,6 +137,8 @@ def extraer_tipo_tabla(doc):
     # que tabla pide el usuario: "gasto" si habla solo de gastos, "ingreso" si habla solo de ingresos,
     # y None si habla de los dos ("gastos e ingresos", "entradas y salidas") o de ninguno ("balance", "movimientos")
     # el resultado se puede pasar directo a calculos.tabla(tipo=...)
+    # solo sirve cuando la intencion es ver_tabla o grafico: en otras frases las raices dan falsos positivos
+    # ("ingrese a la universidad", "compre la entrada del partido", "he salido 3 veces", "como egresado")
     hay_gastos = any(token.lower_.startswith(RAICES_GASTOS) for token in doc)
     hay_ingresos = any(token.lower_.startswith(RAICES_INGRESOS) for token in doc)
     if hay_gastos and not hay_ingresos:
