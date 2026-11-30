@@ -12,8 +12,20 @@ RUTA_MODELO = os.path.join(CARPETA_PROYECTO, "modelo_intenciones")
 
 # si el modelo esta menos seguro que esto, el bot pregunta en vez de adivinar
 UMBRAL_CONFIANZA = 0.5
+# entre este valor y UMBRAL_CONFIANZA el bot pregunta "quisiste decir...?";
+# por debajo de este valor no adivina y muestra la ayuda
+UMBRAL_CONFIRMAR = 0.3
 
 _nlp = None
+
+
+def zona_de_confianza(confianza):
+    # "actuar" (0.5 o mas), "confirmar" (de 0.3 a menos de 0.5) o "ayuda" (menos de 0.3)
+    if confianza >= UMBRAL_CONFIANZA:
+        return "actuar"
+    if confianza >= UMBRAL_CONFIRMAR:
+        return "confirmar"
+    return "ayuda"
 
 
 def preparar_texto(texto):

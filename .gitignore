@@ -8,6 +8,7 @@ __pycache__/
 
 # datos personales de cada uno (se sube solo datos_ejemplo.json)
 datos.json
+datos.json.tmp
 datos_dañado*.json
 
 # modelo entrenado (cada uno lo genera con: python -m entrenamiento.entrenar)

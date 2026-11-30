@@ -3,11 +3,42 @@
 #
 # "hoy" se fija en el lunes 30/11/2026 para que las pruebas den siempre lo mismo.
 
+import json
+import os
 from datetime import date
 
-from pln.interprete import extraer_datos, extraer_ingreso_fijo
+from pln.interprete import extraer_datos, extraer_ingreso_fijo, hay_varios_gastos
 
 HOY = date(2026, 11, 30)
+
+# (frase, hay mas de un gasto?) -- el chat tiene que avisar cuando hay mas de un gasto en el mensaje
+VARIOS_GASTOS = [
+    ("gaste 25 en pasajes y 40 en almuerzo", True),
+    ("pague 50 bs de luz y 30 de agua", True),
+    ("gaste 10 bs en pan, 5 en leche", True),
+    ("ayer pague 20 de pasaje y hoy 15 de almuerzo", True),
+    ("compre pan por 5 bs y 12 bs en leche", True),
+    ("gasté 2,50 en pan y 3 en leche", True),
+    ("pague 100 de internet y 45 de netflix", True),
+    ("gaste 5 bs en pan, 3 bs en leche", True),
+    ("me pagaron 100 en efectivo y 50 en transferencia", True),
+    ("el 15 de noviembre gaste 20 en pan y el 20 de noviembre 30 en leche", True),
+    # un solo gasto (aunque tenga mas de un numero o mas de una cosa)
+    ("gaste 25 en pasajes", False),
+    ("compre 2 kilos de arroz por 18", False),
+    ("compre 3 panes por 6 bs", False),
+    ("el 15 de noviembre gaste 20 en comida", False),
+    ("hace 3 dias gaste 12 en el cine", False),
+    ("gaste 20 en pan y leche", False),
+    ("pague 25 de luz y agua", False),
+    ("gasté 30 bs en el mercado", False),
+    ("el lunes compré una polera de 80 bs", False),
+    ("cuanto gaste en 2 meses y 3 dias", False),
+    ("gaste 50 bs en comida y transporte", False),
+    ("compre pan y leche por 12 bs", False),
+    # dos fechas no son dos gastos
+    ("cuanto gaste el 15 de noviembre y el 20 de noviembre", False),
+]
 
 # (frase, nombre, frecuencia, monto)
 INGRESOS_FIJOS = [
@@ -217,6 +248,24 @@ def probar_tipos_de_tabla():
     return errores
 
 
+def probar_varios_gastos():
+    errores = 0
+    for frase, esperado in VARIOS_GASTOS:
+        if hay_varios_gastos(frase) != esperado:
+            errores += 1
+            print(f"FALLA: {frase}\n   esperado {esperado}\n   obtenido {not esperado}")
+
+    # ninguna de las frases de entrenamiento se toma como "varios gastos"
+    ruta = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "entrenamiento", "frases.json")
+    with open(ruta, encoding="utf-8") as archivo:
+        for frases in json.load(archivo).values():
+            for frase in frases:
+                if hay_varios_gastos(frase):
+                    errores += 1
+                    print(f"FALLA: {frase}\n   no deberia ser un mensaje con varios gastos")
+    return errores
+
+
 def probar_ingresos_fijos():
     errores = 0
     for frase, nombre, frecuencia, monto in INGRESOS_FIJOS:
@@ -231,6 +280,7 @@ def probar_ingresos_fijos():
 
 if __name__ == "__main__":
     errores = (probar_gastos() + probar_periodos() + probar_categorias_nombradas()
-               + probar_tipos_de_tabla() + probar_ingresos_fijos())
-    total = len(GASTOS) + len(PERIODOS) + len(CATEGORIAS_NOMBRADAS) + len(TIPOS_DE_TABLA) + len(INGRESOS_FIJOS)
+               + probar_tipos_de_tabla() + probar_varios_gastos() + probar_ingresos_fijos())
+    total = (len(GASTOS) + len(PERIODOS) + len(CATEGORIAS_NOMBRADAS) + len(TIPOS_DE_TABLA)
+             + len(VARIOS_GASTOS) + len(INGRESOS_FIJOS))
     print(f"\n{total - errores} de {total} frases correctas")
