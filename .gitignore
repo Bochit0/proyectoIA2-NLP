@@ -1,0 +1,18 @@
+# entorno virtual
+.venv/
+venv/
+
+# archivos de python
+__pycache__/
+*.pyc
+
+# datos personales de cada uno (se sube solo datos_ejemplo.json)
+datos.json
+datos_dañado*.json
+
+# graficos que se generan al usar la app
+static/graficos/
+
+# editores
+.vscode/
+.idea/

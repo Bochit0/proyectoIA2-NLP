@@ -1,0 +1,11 @@
+{
+  "ingresos_fijos": [
+    {"id": 1, "nombre": "mesada", "monto": 600, "frecuencia": "mensual", "desde": "2026-11-01", "hasta": null}
+  ],
+  "movimientos": [
+    {"id": 1, "tipo": "gasto", "monto": 9, "categoria": "pasajes", "necesario": true, "fecha": "2026-11-28", "texto": "hoy gaste 9 bs en pasaje"},
+    {"id": 2, "tipo": "gasto", "monto": 2, "categoria": "canasta", "necesario": true, "fecha": "2026-11-29", "texto": "esta mañana gaste 2 bs en pan"},
+    {"id": 3, "tipo": "gasto", "monto": 45, "categoria": "suscripciones", "necesario": false, "fecha": "2026-11-29", "texto": "pague 45 bs de netflix"},
+    {"id": 4, "tipo": "ingreso", "monto": 150, "categoria": "extra", "necesario": null, "fecha": "2026-11-30", "texto": "me pagaron 150 bs por un trabajito"}
+  ]
+}
