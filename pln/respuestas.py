@@ -36,6 +36,10 @@ CANCELADO = "Está bien, no hice nada. Dime de otra forma lo que necesitas o esc
 
 PEDIR_MONTO = "¿Cuánto fue? Escríbeme solo el monto, por ejemplo 25."
 
+# solo se anota lo que ya paso: un gasto que ya se hizo o un ingreso que ya se cobro
+GASTO_FUTURO = "Eso todavía no pasó, así que no lo anoté. Cuando lo gastes, avísame y lo anoto."
+INGRESO_FUTURO = "Eso todavía no lo cobraste, así que no lo anoté. Cuando lo cobres, avísame y lo anoto."
+
 NADA_PARA_BORRAR = "No hay nada para borrar todavía."
 
 SIN_INGRESOS_FIJOS = "No tienes ingresos fijos activos."
@@ -143,8 +147,6 @@ def gasto_anotado(movimiento, saldo, hoy, categoria_conocida):
              f"{cuando(movimiento['fecha'], hoy)}.")
     if not categoria_conocida:
         texto += " No reconocí la categoría, así que la dejé en «otros». Si quieres, elige la correcta."
-    if date.fromisoformat(movimiento["fecha"]) > hoy:
-        return f"{texto} Todavía no se descuenta de tu saldo. {saldo_texto(saldo)}"
     return f"{texto} {saldo_texto(saldo)}"
 
 

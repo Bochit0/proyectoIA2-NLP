@@ -82,10 +82,6 @@ def prueba_gasto_anotado():
     # no se reconocio la categoria
     texto = respuestas.gasto_anotado(movimiento(30, "otros", False), 568, HOY, False)
     assert "No reconocí la categoría" in texto and texto.endswith("Te quedan Bs 568.")
-    # gasto futuro: todavia no se descuenta
-    texto = respuestas.gasto_anotado(movimiento(20, "servicios", True, "2026-12-01"), 600, HOY, True)
-    assert texto == ("Anoté Bs 20 en servicios (necesario) para mañana. "
-                     "Todavía no se descuenta de tu saldo. Te quedan Bs 600.")
 
 
 def prueba_ingresos():

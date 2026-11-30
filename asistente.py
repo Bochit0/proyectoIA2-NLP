@@ -11,13 +11,17 @@
 # Los botones se atienden con elegir(valor, pendiente).
 #
 # Segun que tan seguro este el modelo de la intencion (pln/clasificador.py):
-#   0.5 o mas: hace lo que pidio  |  de 0.3 a 0.5: pregunta "quisiste decir...?"  |  menos de 0.3: muestra la ayuda
+#   0.5 o mas: hace lo que pidio
+#   menos de 0.5: primero se buscan palabras clave (pln/palabras_clave.py); si apuntan a una sola intencion, se usa esa
+#   si no: de 0.3 a 0.5 pregunta "quisiste decir...?" y con menos de 0.3 muestra la ayuda
+#
+# Solo se anota lo que ya paso (gasto hecho, ingreso cobrado): lo que esta en futuro no se guarda.
 
 import re
 from datetime import date, timedelta
 
 from finanzas import almacen, calculos
-from pln import categorias, clasificador, interprete, respuestas
+from pln import categorias, clasificador, interprete, palabras_clave, respuestas
 from pln.texto import quitar_tildes
 
 SI = {"si", "claro", "dale", "ok", "correcto", "sip", "yes"}
@@ -72,6 +76,9 @@ def pedir_confirmacion(intencion, texto):
 def registrar_gasto(texto, hoy, ruta, datos=None):
     if datos is None:
         datos = interprete.extraer_datos(texto, hoy)
+    # solo se anota lo que ya paso: "voy a gastar 30", "mañana pagare 20" no se guardan
+    if datos["futuro"]:
+        return hacer_respuesta(respuestas.GASTO_FUTURO)
     if datos["monto"] is None or datos["monto"] <= 0:
         return pedir_monto("registrar_gasto", texto, datos)
 
@@ -86,6 +93,9 @@ def registrar_gasto(texto, hoy, ruta, datos=None):
 def registrar_ingreso(texto, hoy, ruta, datos=None):
     if datos is None:
         datos = interprete.extraer_datos(texto, hoy)
+    # igual que los gastos: "mañana me pagan 100" todavia no se cobro
+    if datos["futuro"]:
+        return hacer_respuesta(respuestas.INGRESO_FUTURO)
     if datos["monto"] is None or datos["monto"] <= 0:
         return pedir_monto("registrar_ingreso", texto, datos)
 
@@ -356,6 +366,11 @@ def responder(texto, pendiente=None, hoy=None, ruta=almacen.RUTA_DATOS, predecir
     zona = clasificador.zona_de_confianza(confianza)
     if zona == "actuar":
         return ejecutar(intencion, texto, hoy, ruta)
+    # el modelo no esta seguro: si las palabras clave apuntan a una sola intencion, se usa esa
+    tiene_monto = interprete.extraer_datos(texto, hoy)["monto"] is not None
+    por_reglas = palabras_clave.intencion_por_reglas(texto, tiene_monto)
+    if por_reglas is not None:
+        return ejecutar(por_reglas, texto, hoy, ruta)
     if zona == "confirmar":
         return pedir_confirmacion(intencion, texto)
     return hacer_respuesta(respuestas.NO_ENTENDI)

@@ -12,7 +12,7 @@ from datetime import date
 
 import asistente
 from finanzas import almacen
-from pln import categorias, clasificador, respuestas
+from pln import categorias, clasificador, palabras_clave, respuestas
 
 HOY = date(2026, 11, 30)
 
@@ -163,13 +163,37 @@ def prueba_varios_gastos_en_un_mensaje():
 
 
 def prueba_gasto_futuro():
+    # solo se anota lo que ya paso: un gasto en futuro no se guarda (con fecha o sin fecha)
     with tempfile.TemporaryDirectory() as carpeta:
         ruta = ruta_temporal(carpeta)
         almacen.definir_ingreso_fijo("mesada", 600, "mensual", "2026-11-01", ruta)
-        r = decir("mañana pagaré 20 bs de luz", "registrar_gasto", ruta)
-        assert r["texto"] == ("Anoté Bs 20 en servicios (necesario) para mañana. "
-                              "Todavía no se descuenta de tu saldo. Te quedan Bs 600.")
-        assert movimientos(ruta)[0]["fecha"] == "2026-12-01"
+        for frase in ["mañana pagaré 20 bs de luz", "voy a gastar 30 en el cine",
+                      "el próximo lunes voy a pagar 100 de internet", "pasado mañana pago 60 bs de agua"]:
+            r = decir(frase, "registrar_gasto", ruta)
+            assert r["texto"] == respuestas.GASTO_FUTURO and r["pendiente"] is None, frase
+        # sin monto tambien: no pregunta cuanto fue, porque todavia no paso
+        assert decir("voy a gastar en el cine", "registrar_gasto", ruta)["texto"] == respuestas.GASTO_FUTURO
+        assert movimientos(ruta) == []
+        assert asistente.calculos.saldo(HOY, ruta) == 600
+
+        # si el bot pregunta "quisiste decir anotar un gasto?" y le dicen que si, tampoco se guarda
+        r = decir("mañana pagaré 20 bs de luz", "registrar_gasto", ruta, confianza=0.4)
+        if r["pendiente"] is not None:
+            r = asistente.elegir("si", r["pendiente"], HOY, ruta)
+        assert r["texto"] == respuestas.GASTO_FUTURO and movimientos(ruta) == []
+
+        # lo que ya paso si se anota
+        assert decir("ayer pagué 20 bs de luz", "registrar_gasto", ruta)["texto"].startswith("Anoté Bs 20")
+        assert len(movimientos(ruta)) == 1
+
+
+def prueba_ingreso_futuro():
+    with tempfile.TemporaryDirectory() as carpeta:
+        ruta = ruta_temporal(carpeta)
+        for frase in ["mañana me pagan 100 bs", "voy a cobrar 200 bs por el trabajo"]:
+            r = decir(frase, "registrar_ingreso", ruta)
+            assert r["texto"] == respuestas.INGRESO_FUTURO and r["pendiente"] is None, frase
+        assert movimientos(ruta) == []
 
 
 def prueba_ingreso():
@@ -488,13 +512,15 @@ def prueba_zonas_de_confianza():
     assert clasificador.zona_de_confianza(0.29) == "ayuda"
     assert clasificador.zona_de_confianza(0.0) == "ayuda"
 
+    # "pan 2 bs" no tiene palabras clave (no dice gaste, pague, compre...), asi que con poca
+    # confianza no entra el respaldo por reglas y se ve lo que hace cada zona
     with tempfile.TemporaryDirectory() as carpeta:
         ruta = ruta_temporal(carpeta)
         # no esta seguro: pregunta y todavia no guarda
-        r = decir("gaste 2 bs en pan", "registrar_gasto", ruta, confianza=0.4)
+        r = decir("pan 2 bs", "registrar_gasto", ruta, confianza=0.4)
         assert r["texto"] == "No estoy seguro de haberte entendido. ¿Quisiste decir «anotar un gasto»?"
         assert [b["valor"] for b in r["botones"]] == ["si", "no"]
-        assert r["pendiente"] == {"tipo": "intencion", "intencion": "registrar_gasto", "texto": "gaste 2 bs en pan"}
+        assert r["pendiente"] == {"tipo": "intencion", "intencion": "registrar_gasto", "texto": "pan 2 bs"}
         assert movimientos(ruta) == []
 
         # "si" con el boton hace lo que se pidio
@@ -508,13 +534,68 @@ def prueba_zonas_de_confianza():
         assert r2["texto"] == respuestas.CANCELADO and len(movimientos(ruta)) == 2
 
         # muy poco seguro: muestra que no entendio
-        r = decir("gaste 2 bs en pan", "registrar_gasto", ruta, confianza=0.1)
+        r = decir("pan 2 bs", "registrar_gasto", ruta, confianza=0.1)
         assert r["texto"] == respuestas.NO_ENTENDI and r["pendiente"] is None and len(movimientos(ruta)) == 2
 
         # los bordes: 0.5 actua y 0.3 pregunta
-        assert decir("gaste 2 bs en pan", "registrar_gasto", ruta, confianza=0.5)["texto"].startswith("Anoté")
-        assert decir("gaste 2 bs en pan", "registrar_gasto", ruta, confianza=0.3)["pendiente"]["tipo"] == "intencion"
-        assert decir("gaste 2 bs en pan", "registrar_gasto", ruta, confianza=0.29)["texto"] == respuestas.NO_ENTENDI
+        assert decir("pan 2 bs", "registrar_gasto", ruta, confianza=0.5)["texto"].startswith("Anoté")
+        assert decir("pan 2 bs", "registrar_gasto", ruta, confianza=0.3)["pendiente"]["tipo"] == "intencion"
+        assert decir("pan 2 bs", "registrar_gasto", ruta, confianza=0.29)["texto"] == respuestas.NO_ENTENDI
+
+
+def prueba_respaldo_por_palabras_clave():
+    # con poca confianza, si las palabras clave apuntan a una sola intencion se usa esa (y no la del modelo)
+    with tempfile.TemporaryDirectory() as carpeta:
+        ruta = ruta_temporal(carpeta)
+        datos_de_ejemplo(ruta)
+        # el modelo duda (0.49) entre otras cosas, pero "dame" + "gastos" es una tabla
+        r = decir("dame mis gastos de la semana", "consultar_total", ruta, confianza=0.49)
+        assert r["texto"].startswith("Gastos de esta semana") and r["pendiente"] is None
+        r = decir("dame mis gastos del mes", "consultar_total", ruta, confianza=0.49)
+        assert r["tabla"] is not None and r["pendiente"] is None
+        # "grafica" es grafico aunque el modelo diga consultar_total
+        assert decir("grafica mis gastos del año", "consultar_total", ruta, confianza=0.49)["texto"] == \
+            respuestas.TODAVIA_NO["grafico"]
+        # "buenos dias" con muy poca confianza: igual es un saludo
+        assert decir("buenos dias", "saludo_ayuda", ruta, confianza=0.13)["texto"] == respuestas.AYUDA
+        # monto + "compre": se anota directo, sin preguntar
+        r = decir("compré 2 kilos de papa por 10 bs", "registrar_gasto", ruta, confianza=0.48)
+        assert r["texto"].startswith("Anoté Bs 10 en canasta") and r["pendiente"] is None
+        # "cual es mi saldo" con poca confianza
+        assert decir("cual es mi saldo", "estadisticas", ruta, confianza=0.2)["texto"].startswith("Te quedan")
+        # un gasto en futuro que llega por las reglas tampoco se guarda
+        antes = len(movimientos(ruta))
+        assert decir("voy a gastar 30 en el cine", "estimar", ruta, confianza=0.3)["texto"] == respuestas.GASTO_FUTURO
+        assert len(movimientos(ruta)) == antes
+
+        # con confianza alta manda el modelo, aunque haya palabras clave de otra intencion
+        assert decir("hola, dame la tabla", "saludo_ayuda", ruta, confianza=0.9)["texto"] == respuestas.AYUDA
+        # si las palabras clave apuntan a dos intenciones, no se adivina: pregunta como antes
+        r = decir("hola, dame la tabla", "saludo_ayuda", ruta, confianza=0.4)
+        assert r["pendiente"]["tipo"] == "intencion"
+
+
+def prueba_palabras_clave():
+    regla = palabras_clave.intencion_por_reglas
+    assert regla("Buenos días", False) == "saludo_ayuda"
+    assert regla("¿cuál es mi saldo?", False) == "consultar_saldo"
+    assert regla("cuanto me queda", False) == "consultar_saldo"
+    assert regla("Gráfico de barras del mes", False) == "grafico"
+    assert regla("dame las estadisticas", False) == "estadisticas"
+    assert regla("muéstrame mis ingresos", False) == "ver_tabla"
+    assert regla("el balance de la semana", False) == "ver_tabla"
+    assert regla("me equivoqué, bórralo", False) == "borrar_ultimo"
+    assert regla("cuánto gastaré mañana", False) == "estimar"
+    assert regla("compré pan por 5 bs", True) == "registrar_gasto"
+    assert regla("se me fue 20 pesos en salteñas", True) == "registrar_gasto"
+    # sin monto, "compre pan" no alcanza para decir que es un gasto
+    assert regla("compre pan", False) is None
+    # nada claro o dos intenciones a la vez: None
+    assert regla("pan 2 bs", True) is None
+    assert regla("hola, dame la tabla", False) is None
+    # con monto es un gasto (en futuro), sin monto es una estimacion
+    assert regla("voy a gastar 30 en el cine", True) == "registrar_gasto"
+    assert regla("cuanto voy a gastar el lunes", False) == "estimar"
 
 
 def prueba_modelo_sin_entrenar():
@@ -552,6 +633,7 @@ if __name__ == "__main__":
         prueba_mensaje_nuevo_descarta_lo_pendiente,
         prueba_varios_gastos_en_un_mensaje,
         prueba_gasto_futuro,
+        prueba_ingreso_futuro,
         prueba_ingreso,
         prueba_ingreso_fijo,
         prueba_ingreso_fijo_repetido,
@@ -565,6 +647,8 @@ if __name__ == "__main__":
         prueba_botones_de_tabla_que_no_sirven,
         prueba_borrar_ultimo,
         prueba_zonas_de_confianza,
+        prueba_respaldo_por_palabras_clave,
+        prueba_palabras_clave,
         prueba_modelo_sin_entrenar,
         prueba_ayuda_y_funciones_que_faltan,
         prueba_todas_las_intenciones_estan_cubiertas,
