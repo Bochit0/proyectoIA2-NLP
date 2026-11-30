@@ -5,9 +5,25 @@
 
 from datetime import date
 
-from pln.interprete import extraer_datos
+from pln.interprete import extraer_datos, extraer_ingreso_fijo
 
 HOY = date(2026, 11, 30)
+
+# (frase, nombre, frecuencia, monto)
+INGRESOS_FIJOS = [
+    ("mi mesada es 600 al mes", "mesada", "mensual", 600),
+    ("mi semana es de 100 bs", "semana", "semanal", 100),
+    ("mi quincena es 300 pesos", "quincena", "quincenal", 300),
+    ("mi sueldo es 3000 bs mensual", "sueldo", "mensual", 3000),
+    ("me pagan 1500 cada quincena", "quincena", "quincenal", 1500),
+    ("cada semana mis papas me dan 80 bs", None, "semanal", 80),
+    ("gano 2500 al mes", None, "mensual", 2500),
+    ("tengo una beca de 800", "beca", "mensual", 800),
+    ("me pagan 200 cada 15 dias", None, "quincenal", 200),
+    ("ya no tengo mesada", "mesada", "mensual", None),
+    ("ya no me dan mi semana", "semana", "semanal", None),
+    ("quita mi ingreso fijo", None, "mensual", None),
+]
 
 # (frase, monto, fecha, futuro, categoria, necesario)
 GASTOS = [
@@ -91,7 +107,19 @@ def probar_periodos():
     return errores
 
 
+def probar_ingresos_fijos():
+    errores = 0
+    for frase, nombre, frecuencia, monto in INGRESOS_FIJOS:
+        datos = extraer_ingreso_fijo(frase)
+        esperado = (nombre, frecuencia, monto)
+        obtenido = (datos["nombre"], datos["frecuencia"], datos["monto"])
+        if esperado != obtenido:
+            errores += 1
+            print(f"FALLA: {frase}\n   esperado {esperado}\n   obtenido {obtenido}")
+    return errores
+
+
 if __name__ == "__main__":
-    errores = probar_gastos() + probar_periodos()
-    total = len(GASTOS) + len(PERIODOS)
+    errores = probar_gastos() + probar_periodos() + probar_ingresos_fijos()
+    total = len(GASTOS) + len(PERIODOS) + len(INGRESOS_FIJOS)
     print(f"\n{total - errores} de {total} frases correctas")

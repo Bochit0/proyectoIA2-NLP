@@ -4,13 +4,13 @@
 # La intencion la va a detectar el clasificador textcat (fase 2b).
 # Aqui estan las reglas para sacar los datos de la frase.
 
-import re
 from datetime import date
 
 import spacy
 
 from pln import categorias, fechas
 from pln.numeros import es_palabra_numero, palabras_a_numero, texto_a_numero
+from pln.texto import normalizar
 
 nlp = spacy.load("es_core_news_sm")
 
@@ -19,18 +19,11 @@ UNIDADES_TIEMPO = {"dia", "día", "dias", "días", "semana", "semanas", "mes", "
                    "año", "años", "hora", "horas", "minutos"}
 ANTES_DE_FECHA = {"el", "del", "hace"}
 
-
-def normalizar(texto):
-    texto = texto.lower().strip()
-    # "2,50" -> "2.50"
-    texto = re.sub(r"(\d),(\d{1,2})\b", r"\1.\2", texto)
-    # "9bs" -> "9 bs"
-    texto = re.sub(r"(\d)([a-zñáéíóú])", r"\1 \2", texto)
-    # todas las formas de decir bolivianos -> "bs"
-    texto = re.sub(r"\bbs\.", "bs", texto)
-    texto = re.sub(r"\b(bolivianos|boliviano|pesos|peso|bob)\b", "bs", texto)
-    texto = re.sub(r"\s+", " ", texto)
-    return texto
+# nombres de ingresos fijos y su frecuencia si el usuario no la dice
+NOMBRES_INGRESO_FIJO = {
+    "mesada": "mensual", "sueldo": "mensual", "salario": "mensual", "beca": "mensual",
+    "semana": "semanal", "quincena": "quincenal",
+}
 
 
 def buscar_numeros(doc):
@@ -91,6 +84,48 @@ def extraer_monto(doc):
     if monto == int(monto):
         monto = int(monto)
     return monto
+
+
+def nombre_ingreso_fijo(palabras):
+    # "mi mesada", "la quincena", "mi semana"... devuelve None si no dice el nombre
+    for i, palabra in enumerate(palabras):
+        if palabra not in NOMBRES_INGRESO_FIJO:
+            continue
+        if palabra == "semana":
+            # "mi semana" es el nombre, pero "cada semana" o "a la semana" es la frecuencia
+            anterior = palabras[i - 1] if i > 0 else ""
+            antes_de_anterior = palabras[i - 2] if i > 1 else ""
+            if anterior == "mi" or (anterior == "la" and antes_de_anterior not in ("a", "por", "cada")):
+                return "semana"
+            continue
+        return palabra
+    return None
+
+
+def frecuencia_ingreso_fijo(palabras, nombre):
+    texto = " ".join(palabras)
+    if "semanal" in palabras or "semana" in palabras:
+        return "semanal"
+    if "quincenal" in palabras or "quincena" in palabras or "15 dias" in texto or "15 días" in texto:
+        return "quincenal"
+    if "mensual" in palabras or "mes" in palabras:
+        return "mensual"
+    if nombre:
+        return NOMBRES_INGRESO_FIJO[nombre]
+    return "mensual"
+
+
+def extraer_ingreso_fijo(texto):
+    # "mi mesada es 600 al mes" -> {"nombre": "mesada", "frecuencia": "mensual", "monto": 600}
+    # tambien sirve para "ya no tengo mesada" (monto None)
+    doc = nlp(normalizar(texto))
+    palabras = [token.lower_ for token in doc]
+    nombre = nombre_ingreso_fijo(palabras)
+    return {
+        "nombre": nombre,
+        "frecuencia": frecuencia_ingreso_fijo(palabras, nombre),
+        "monto": extraer_monto(doc),
+    }
 
 
 def extraer_datos(texto, hoy=None):

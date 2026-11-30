@@ -10,6 +10,9 @@ __pycache__/
 datos.json
 datos_dañado*.json
 
+# modelo entrenado (cada uno lo genera con: python -m entrenamiento.entrenar)
+modelo_intenciones/
+
 # graficos que se generan al usar la app
 static/graficos/
 
