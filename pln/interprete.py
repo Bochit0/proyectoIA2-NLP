@@ -4,6 +4,7 @@
 # La intencion la va a detectar el clasificador textcat (fase 2b).
 # Aqui estan las reglas para sacar los datos de la frase.
 
+import re
 from datetime import date
 
 import spacy
@@ -131,6 +132,26 @@ def extraer_ingreso_fijo(texto):
         "frecuencia": frecuencia_ingreso_fijo(palabras, nombre),
         "monto": extraer_monto(doc),
     }
+
+
+# dos gastos en un mismo mensaje: "25 en pasajes y 40 en almuerzo", "50 bs de luz y 30 de agua"
+# (un numero seguido de en/de/para, despues un "y" o una coma, y otro numero seguido de en/de/para)
+# o "pan por 5 bs y 12 bs en leche" (dos montos con "bs" separados por "y" o una coma)
+SEPARADOR = r"(?:\s(?:y|e)\s|,\s*)"
+PATRON_VARIOS_GASTOS = re.compile(
+    r"\d+(?:\.\d+)?\s*(?:bs\s*)?(?:en|de|para)\s+\S.*?" + SEPARADOR + r".*?\d+(?:\.\d+)?\s*(?:bs\s*)?(?:en|de|para)\s"
+    r"|\d+(?:\.\d+)?\s*bs\b.*?" + SEPARADOR + r".*?\d+(?:\.\d+)?\s*bs\b"
+)
+
+
+# "el 15 de noviembre": el numero es parte de una fecha, no un monto
+FECHA_CON_MES = re.compile(r"\d{1,2}\s+de\s+(?:" + "|".join(fechas.MESES) + r")\b")
+
+
+def hay_varios_gastos(texto):
+    # el resto de las reglas solo sacan el primer monto, asi que el chat tiene que avisar
+    sin_fechas = FECHA_CON_MES.sub(" ", normalizar(texto))
+    return PATRON_VARIOS_GASTOS.search(sin_fechas + " ") is not None
 
 
 def extraer_tipo_tabla(doc):

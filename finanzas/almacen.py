@@ -11,7 +11,8 @@
 import json
 import os
 
-RUTA_DATOS = "datos.json"
+# datos.json queda en la carpeta del proyecto, sin importar desde donde se ejecute python
+RUTA_DATOS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "datos.json")
 FRECUENCIAS = ["semanal", "quincenal", "mensual"]
 TIPOS = ["gasto", "ingreso"]
 
@@ -51,8 +52,17 @@ def nombre_respaldo(ruta):
 
 
 def guardar_datos(datos, ruta=RUTA_DATOS):
-    with open(ruta, "w", encoding="utf-8") as archivo:
-        json.dump(datos, archivo, indent=2, ensure_ascii=False)
+    # primero se escribe en un archivo temporal y despues se reemplaza el verdadero,
+    # asi si algo falla a la mitad (o se cierra el programa) datos.json no queda a medio escribir
+    temporal = ruta + ".tmp"
+    try:
+        with open(temporal, "w", encoding="utf-8") as archivo:
+            json.dump(datos, archivo, indent=2, ensure_ascii=False)
+        os.replace(temporal, ruta)
+    except Exception:
+        if os.path.exists(temporal):
+            os.remove(temporal)
+        raise
 
 
 def siguiente_id(lista):
@@ -104,6 +114,19 @@ def borrar_ultimo(ruta=RUTA_DATOS):
     borrado = datos["movimientos"].pop()
     guardar_datos(datos, ruta)
     return borrado
+
+
+def cambiar_categoria(id_movimiento, categoria, necesario, ruta=RUTA_DATOS):
+    # corrige la categoria de un movimiento que ya se guardo
+    # devuelve el movimiento cambiado, o None si no existe ese id
+    datos = cargar_datos(ruta)
+    for movimiento in datos["movimientos"]:
+        if movimiento["id"] == id_movimiento:
+            movimiento["categoria"] = categoria
+            movimiento["necesario"] = necesario
+            guardar_datos(datos, ruta)
+            return movimiento
+    return None
 
 
 def ingresos_fijos_activos(datos):

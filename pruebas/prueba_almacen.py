@@ -88,6 +88,51 @@ def prueba_frecuencia_invalida():
             pass
 
 
+def prueba_cambiar_categoria():
+    with tempfile.TemporaryDirectory() as carpeta:
+        ruta = ruta_temporal(carpeta)
+        primero = almacen.agregar_movimiento("gasto", 30, "otros", False, "2026-11-30", "compre pollo", ruta)
+        almacen.agregar_movimiento("gasto", 5, "comida", True, "2026-11-30", "almuerzo", ruta)
+
+        cambiado = almacen.cambiar_categoria(primero["id"], "canasta", True, ruta)
+        assert (cambiado["categoria"], cambiado["necesario"]) == ("canasta", True)
+
+        guardados = almacen.obtener_movimientos(ruta=ruta)
+        assert (guardados[0]["categoria"], guardados[0]["necesario"]) == ("canasta", True)
+        # lo demas del movimiento no cambia, ni el otro movimiento
+        assert (guardados[0]["monto"], guardados[0]["texto"]) == (30, "compre pollo")
+        assert (guardados[1]["categoria"], guardados[1]["necesario"]) == ("comida", True)
+
+        # un id que no existe
+        assert almacen.cambiar_categoria(99, "canasta", True, ruta) is None
+
+
+def prueba_guardado_a_prueba_de_fallos():
+    # se escribe en un archivo temporal y despues se reemplaza: si falla, datos.json queda como estaba
+    with tempfile.TemporaryDirectory() as carpeta:
+        ruta = ruta_temporal(carpeta)
+        almacen.agregar_movimiento("gasto", 9, "pasajes", True, "2026-11-28", "pasaje", ruta)
+        antes = open(ruta, encoding="utf-8").read()
+        # guardando bien tampoco queda el archivo temporal
+        assert os.listdir(carpeta) == ["datos_prueba.json"]
+
+        try:
+            almacen.guardar_datos({"ingresos_fijos": [], "movimientos": [object()]}, ruta)   # no se puede guardar
+            assert False, "deberia fallar con algo que no se puede guardar"
+        except TypeError:
+            pass
+        assert open(ruta, encoding="utf-8").read() == antes
+        assert os.listdir(carpeta) == ["datos_prueba.json"]
+
+
+def prueba_ruta_de_datos():
+    # datos.json queda en la carpeta del proyecto sin importar desde donde se ejecute python
+    assert os.path.isabs(almacen.RUTA_DATOS)
+    assert os.path.basename(almacen.RUTA_DATOS) == "datos.json"
+    carpeta_del_proyecto = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    assert os.path.dirname(almacen.RUTA_DATOS) == carpeta_del_proyecto
+
+
 def prueba_archivo_dañado():
     with tempfile.TemporaryDirectory() as carpeta:
         ruta = ruta_temporal(carpeta)
@@ -107,6 +152,9 @@ if __name__ == "__main__":
         prueba_borrar_ultimo,
         prueba_ingreso_fijo,
         prueba_frecuencia_invalida,
+        prueba_cambiar_categoria,
+        prueba_guardado_a_prueba_de_fallos,
+        prueba_ruta_de_datos,
         prueba_archivo_dañado,
     ]
     for prueba in pruebas:
