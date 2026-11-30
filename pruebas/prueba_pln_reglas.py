@@ -1,0 +1,97 @@
+# Pruebas de las reglas de PLN (monto, fecha, categoria, periodo)
+# Ejecutar desde la carpeta del proyecto:  python -m pruebas.prueba_pln_reglas
+#
+# "hoy" se fija en el lunes 30/11/2026 para que las pruebas den siempre lo mismo.
+
+from datetime import date
+
+from pln.interprete import extraer_datos
+
+HOY = date(2026, 11, 30)
+
+# (frase, monto, fecha, futuro, categoria, necesario)
+GASTOS = [
+    ("esta mañana gasté 2 bs en pan", 2, "2026-11-30", False, "canasta", True),
+    ("ayer pagué 2,50 bs de pasaje", 2.5, "2026-11-29", False, "pasajes", True),
+    ("se me fue 20 bs en salteñas", 20, "2026-11-30", False, "comida", True),
+    ("perdí 10 bs", 10, "2026-11-30", False, "perdida", False),
+    ("he gastado 15 bs en fotocopias", 15, "2026-11-30", False, "educacion", True),
+    ("mañana pagaré 20 bs de luz", 20, "2026-12-01", True, "servicios", True),
+    ("voy a gastar 30 en el cine", 30, "2026-11-30", True, "salidas", False),
+    ("gastamos veinticinco bs en almuerzo", 25, "2026-11-30", False, "comida", True),
+    ("el lunes compré una polera de 80 bs", 80, "2026-11-23", False, "ropa", False),
+    ("hace 3 días gasté 9 bs en trufi", 9, "2026-11-27", False, "pasajes", True),
+    ("compré huevos y leche por 12 bs", 12, "2026-11-30", False, "canasta", True),
+    ("anoche se me cayeron 5 bs", 5, "2026-11-29", False, "perdida", False),
+    ("9bs de micro", 9, "2026-11-30", False, "pasajes", True),
+    ("pagué 45 pesos de netflix", 45, "2026-11-30", False, "suscripciones", False),
+    ("gasté ciento veinte bolivianos en el mercado", 120, "2026-11-30", False, "canasta", True),
+    ("me compré una hamburguesa de 25 bs, fue un antojo", 25, "2026-11-30", False, "antojos", False),
+    ("pagué 30 bs en la farmacia, era necesario", 30, "2026-11-30", False, "salud", True),
+    ("gasté 50 bs en una chamarra pero no era necesario", 50, "2026-11-30", False, "ropa", False),
+    ("compré pan en la mañana por 3 bs", 3, "2026-11-30", False, "canasta", True),
+    ("antier gasté 15 en gasolina", 15, "2026-11-28", False, "pasajes", True),
+    ("el viernes pasado gasté 40 bs en cerveza", 40, "2026-11-27", False, "salidas", False),
+    ("el próximo lunes voy a pagar 100 de internet", 100, "2026-12-07", True, "servicios", True),
+    ("gasté 1.500 bs en la matrícula", 1500, "2026-11-30", False, "educacion", True),
+    ("el 15 gasté 20 bs en almuerzo", 20, "2026-11-30", False, "comida", True),
+    ("gasté 7 bs en algo raro", 7, "2026-11-30", False, None, False),
+    ("pasado mañana pago 60 bs de agua", 60, "2026-12-02", True, "servicios", True),
+    ("Gasté 35 Bs. en un TAXI", 35, "2026-11-30", False, "pasajes", True),
+    ("se me fueron treinta y cinco bs en la fiesta", 35, "2026-11-30", False, "salidas", False),
+]
+
+# (frase, nombre del periodo, desde, hasta)  -- None si no hay periodo
+PERIODOS = [
+    ("cuánto gasté hoy", "hoy", "2026-11-30", "2026-11-30"),
+    ("cuánto gasté esta semana", "esta semana", "2026-11-30", "2026-11-30"),
+    ("dame los gastos de la semana pasada", "la semana pasada", "2026-11-23", "2026-11-29"),
+    ("cuánto gasté este mes", "este mes", "2026-11-01", "2026-11-30"),
+    ("gastos del mes pasado", "el mes pasado", "2026-10-01", "2026-10-31"),
+    ("dame la tabla de la quincena", "esta quincena", "2026-11-16", "2026-11-30"),
+    ("balance de la quincena pasada", "la quincena pasada", "2026-11-01", "2026-11-15"),
+    ("gastos de los últimos 6 meses", "los ultimos 6 meses", "2026-05-31", "2026-11-30"),
+    ("muéstrame los gastos de octubre", "octubre", "2026-10-01", "2026-10-31"),
+    ("gastos de diciembre", "diciembre", "2025-12-01", "2025-12-31"),
+    ("cuánto gasté este año", "este año", "2026-01-01", "2026-11-30"),
+    ("gastos del año pasado", "el año pasado", "2025-01-01", "2025-12-31"),
+    ("cuánto gasté los últimos 10 días", "los ultimos 10 días", "2026-11-21", "2026-11-30"),
+    ("cuánto gasté ayer", "ayer", "2026-11-29", "2026-11-29"),
+    ("cuánto gasté el viernes", "el viernes", "2026-11-27", "2026-11-27"),
+    ("cuánto dinero me queda", None, None, None),
+]
+
+
+def probar_gastos():
+    errores = 0
+    for frase, monto, fecha, futuro, categoria, necesario in GASTOS:
+        datos = extraer_datos(frase, HOY)
+        esperado = (monto, fecha, futuro, categoria, necesario)
+        obtenido = (datos["monto"], datos["fecha"], datos["futuro"], datos["categoria"], datos["necesario"])
+        if esperado != obtenido:
+            errores += 1
+            print(f"FALLA: {frase}\n   esperado {esperado}\n   obtenido {obtenido}")
+    return errores
+
+
+def probar_periodos():
+    errores = 0
+    for frase, nombre, desde, hasta in PERIODOS:
+        periodo = extraer_datos(frase, HOY)["periodo"]
+        if nombre is None:
+            obtenido = (None, None, None)
+        elif periodo is None:
+            obtenido = None
+        else:
+            obtenido = (periodo["nombre"], periodo["desde"], periodo["hasta"])
+        esperado = (nombre, desde, hasta)
+        if esperado != obtenido and not (nombre is None and periodo is None):
+            errores += 1
+            print(f"FALLA: {frase}\n   esperado {esperado}\n   obtenido {obtenido}")
+    return errores
+
+
+if __name__ == "__main__":
+    errores = probar_gastos() + probar_periodos()
+    total = len(GASTOS) + len(PERIODOS)
+    print(f"\n{total - errores} de {total} frases correctas")
