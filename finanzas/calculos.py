@@ -27,7 +27,8 @@ from pln import fechas
 DIAS_ENTRE_COBROS = {"semanal": 7}
 
 # para el saldo total se cuenta desde una fecha anterior a todo lo guardado
-DESDE_SIEMPRE = "1900-01-01"
+# (es la misma que usa fechas.py para "en total")
+DESDE_SIEMPRE = fechas.DESDE_SIEMPRE.isoformat()
 
 
 def a_centavos(monto):

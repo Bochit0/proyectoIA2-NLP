@@ -75,6 +75,23 @@ PERIODOS = [
     ("cuánto gasté ayer", "ayer", "2026-11-29", "2026-11-29"),
     ("cuánto gasté el viernes", "el viernes", "2026-11-27", "2026-11-27"),
     ("cuánto dinero me queda", None, None, None),
+    # "en total" es todo lo guardado, desde 1900 hasta hoy
+    ("cuánto he gastado en total", "en total", "1900-01-01", "2026-11-30"),
+    ("total gastado en pasajes", "en total", "1900-01-01", "2026-11-30"),
+    ("cuanto he ingresado hasta ahora", "en total", "1900-01-01", "2026-11-30"),
+    ("cuanto gaste siempre en comida", "en total", "1900-01-01", "2026-11-30"),
+    ("dame el acumulado", "en total", "1900-01-01", "2026-11-30"),
+    # si dice un periodo se usa ese y no "en total"
+    ("cuanto gaste en total esta quincena", "esta quincena", "2026-11-16", "2026-11-30"),
+    ("cuanto gaste en total este mes", "este mes", "2026-11-01", "2026-11-30"),
+    ("total de gastos del año", "este año", "2026-01-01", "2026-11-30"),
+    ("gastos totales de la semana", "esta semana", "2026-11-30", "2026-11-30"),
+    # "total" o "llevo gastado" sin mas no dicen que periodo es: el chat usa este mes
+    ("cuanto llevo gastado", None, None, None),
+    ("cuánto gasté en comida", None, None, None),
+    ("dame el total de comida", None, None, None),
+    # "en totalidad" no es "en total"
+    ("pague el alquiler de 500 en totalidad", None, None, None),
 ]
 
 # (frase, categoria) -- el usuario dice el nombre de la categoria: "cuanto gaste en diversion"
@@ -162,14 +179,13 @@ def probar_periodos():
     errores = 0
     for frase, nombre, desde, hasta in PERIODOS:
         periodo = extraer_datos(frase, HOY)["periodo"]
-        if nombre is None:
+        # sin periodo se espera (None, None, None); si aparece uno donde no se esperaba, tambien es falla
+        if periodo is None:
             obtenido = (None, None, None)
-        elif periodo is None:
-            obtenido = None
         else:
             obtenido = (periodo["nombre"], periodo["desde"], periodo["hasta"])
         esperado = (nombre, desde, hasta)
-        if esperado != obtenido and not (nombre is None and periodo is None):
+        if esperado != obtenido:
             errores += 1
             print(f"FALLA: {frase}\n   esperado {esperado}\n   obtenido {obtenido}")
     return errores

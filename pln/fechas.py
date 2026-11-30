@@ -29,6 +29,10 @@ ANTES_DE_MAÑANA_HOY = {"esta", "la", "de", "por", "en"}
 PALABRAS_PASADO = {"pasado", "pasada", "anterior"}
 PALABRAS_PROXIMO = {"proximo", "próximo", "proxima", "próxima", "siguiente", "viene"}
 
+# "en total" es todo lo guardado, sin limite de fechas: "cuanto he gastado en total"
+DESDE_SIEMPRE = date(1900, 1, 1)
+EXPRESIONES_EN_TOTAL = ("en total", "total gastado", "total ingresado", "hasta ahora", "siempre", "acumulado")
+
 # palabras que terminan como un verbo en pasado pero no lo son
 NO_SON_VERBOS = {"qué", "café", "bebé", "puré", "aquí", "allí", "ahí", "así", "sí", "mí",
                  "maní", "ají", "menú", "papá", "mamá", "también", "después", "jamás"}
@@ -182,6 +186,13 @@ def periodo(nombre, desde, hasta):
     return {"nombre": nombre, "desde": desde, "hasta": hasta}
 
 
+def hay_en_total(palabras):
+    # "en total", "total gastado", "hasta ahora"...
+    # se rodea con espacios para no encontrar la expresion a la mitad de otra palabra
+    texto = " " + " ".join(palabras) + " "
+    return any(f" {expresion} " in texto for expresion in EXPRESIONES_EN_TOTAL)
+
+
 def obtener_periodo(doc, hoy=None):
     # devuelve {"nombre", "desde", "hasta"} o None si la frase no menciona un periodo
     if hoy is None:
@@ -261,5 +272,10 @@ def obtener_periodo(doc, hoy=None):
         if pasado:
             return periodo("el año pasado", date(hoy.year - 1, 1, 1), date(hoy.year - 1, 12, 31))
         return periodo("este año", date(hoy.year, 1, 1), hoy)
+
+    # solo si no dijo ningun periodo: "cuanto he gastado en total" es todo lo guardado
+    # ("cuanto gaste en total esta quincena" si dijo periodo, y se usa ese)
+    if hay_en_total(palabras):
+        return periodo("en total", DESDE_SIEMPRE, hoy)
 
     return None

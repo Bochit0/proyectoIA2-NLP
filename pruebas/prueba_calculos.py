@@ -324,6 +324,25 @@ def prueba_total_ingresado():
         assert calculos.total_ingresado("2026-11-01", "2026-12-31", hoy=HOY, ruta=ruta) == 991.5
 
 
+def prueba_total_de_siempre():
+    # "en total" es desde 1900 hasta hoy: cuenta todo lo guardado y no solo este mes
+    assert calculos.DESDE_SIEMPRE == fechas.DESDE_SIEMPRE.isoformat() == "1900-01-01"
+    with tempfile.TemporaryDirectory() as carpeta:
+        ruta = ruta_temporal(carpeta)
+        preparar_datos(ruta)
+        hoy = HOY.isoformat()
+        # este mes son 95.25; de siempre se suman los 100 de octubre
+        assert calculos.total_gastado(hoy=HOY, ruta=ruta) == 95.25
+        assert calculos.total_gastado(calculos.DESDE_SIEMPRE, hoy, hoy=HOY, ruta=ruta) == 195.25
+        assert calculos.total_gastado(calculos.DESDE_SIEMPRE, hoy, categoria="comida", hoy=HOY, ruta=ruta) == 130.25
+        # lo de diciembre sigue sin contar
+        assert calculos.total_gastado(calculos.DESDE_SIEMPRE, "2026-12-31", hoy=HOY, ruta=ruta) == 195.25
+        # lo gastado y lo ingresado de siempre cuadran con el saldo total
+        gastado = calculos.a_centavos(calculos.total_gastado(calculos.DESDE_SIEMPRE, hoy, hoy=HOY, ruta=ruta))
+        ingresado = calculos.a_centavos(calculos.total_ingresado(calculos.DESDE_SIEMPRE, hoy, hoy=HOY, ruta=ruta))
+        assert ingresado - gastado == calculos.a_centavos(calculos.saldo(HOY, ruta))
+
+
 def prueba_tabla():
     with tempfile.TemporaryDirectory() as carpeta:
         ruta = ruta_temporal(carpeta)
@@ -441,6 +460,7 @@ if __name__ == "__main__":
         prueba_periodo_incompleto,
         prueba_total_gastado,
         prueba_total_ingresado,
+        prueba_total_de_siempre,
         prueba_tabla,
         prueba_tabla_mismo_dia_en_orden_de_anotacion,
         prueba_tabla_incluye_los_dos_extremos,
