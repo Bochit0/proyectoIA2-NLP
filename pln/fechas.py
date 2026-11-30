@@ -160,6 +160,16 @@ def restar_meses(fecha, meses):
     return date(año, mes, dia)
 
 
+def sumar_meses(fecha, meses):
+    # el mismo dia unos meses despues (con meses negativo va hacia atras)
+    # si el dia no existe en ese mes (ej: 31 de abril) se usa el ultimo dia del mes
+    mes = fecha.month - 1 + meses
+    año = fecha.year + mes // 12
+    mes = mes % 12 + 1
+    dia = min(fecha.day, dias_del_mes(año, mes))
+    return date(año, mes, dia)
+
+
 def dias_del_mes(año, mes):
     if mes == 12:
         siguiente = date(año + 1, 1, 1)
