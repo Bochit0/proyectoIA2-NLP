@@ -53,12 +53,13 @@ CATEGORIAS = {
         "necesario": True,
         "palabras": ["fotocopia", "libro", "cuaderno", "matricula", "matrícula", "curso",
                      "impresion", "impresión", "lapiz", "lápiz", "boligrafo", "bolígrafo",
-                     "universidad", "colegio", "material", "mensualidad", "pension", "pensión"],
+                     "universidad", "colegio", "material", "mensualidad", "pension", "pensión", "educación"],
     },
-    "salidas": {
+    # no se llama "salidas" porque "salidas" tambien quiere decir dinero que sale ("total salidas", "mis salidas")
+    "diversion": {
         "necesario": False,
         "palabras": ["cine", "fiesta", "cerveza", "trago", "boliche", "discoteca", "karaoke",
-                     "juego", "concierto", "bar", "paseo"],
+                     "juego", "concierto", "bar", "paseo", "diversión"],
     },
     "ropa": {
         "necesario": False,
@@ -73,6 +74,11 @@ VERBOS_PERDIDA = {"perder", "caer", "robar"}
 # para corregir si fue necesario o no: "fue un gusto", "no era necesario"
 PALABRAS_EXTRA = {"gusto", "antojo", "capricho", "extra", "innecesario", "lujo", "darme"}
 PALABRAS_NECESARIO = {"necesario", "necesaria", "necesidad", "obligatorio", "urgente"}
+
+# el nombre de la categoria tambien cuenta como palabra suya: "cuanto gaste en diversion"
+for _nombre, _datos in CATEGORIAS.items():
+    if _nombre not in _datos["palabras"]:
+        _datos["palabras"].append(_nombre)
 
 _matcher = None
 
