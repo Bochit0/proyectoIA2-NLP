@@ -62,7 +62,7 @@ def prueba_cobros_semanal_y_quincenal():
     semanal = ingreso_fijo("semanal", "2026-11-02")
     assert cobros(semanal, "2026-11-01", "2026-11-30") == [
         "2026-11-02", "2026-11-09", "2026-11-16", "2026-11-23", "2026-11-30"]
-    # cada 15 dias desde el 1 de noviembre
+    # empezo el 1 de noviembre: cobra el 1 y el 16 de cada mes
     quincenal = ingreso_fijo("quincenal", "2026-11-01")
     assert cobros(quincenal, "2026-11-01", "2026-12-01") == ["2026-11-01", "2026-11-16", "2026-12-01"]
     # solo los cobros que caen dentro del rango
@@ -76,6 +76,52 @@ def prueba_cobros_ingreso_cerrado():
     # si se cierra a mitad de mes, el cobro del 1 si cuenta y el del mes siguiente no
     cerrado = ingreso_fijo("mensual", "2026-11-01", hasta="2026-11-30")
     assert calculos.cobros_ingreso_fijo(cerrado, "2026-11-01", "2026-12-31") == ["2026-11-01"]
+
+
+def prueba_cobros_quincenal():
+    cobros = calculos.cobros_ingreso_fijo
+    # empezo el 1: cobra el 1 y el 16 (diciembre tiene 2 cobros, no 3)
+    uno = ingreso_fijo("quincenal", "2026-11-01")
+    assert cobros(uno, "2026-12-01", "2026-12-31") == ["2026-12-01", "2026-12-16"]
+    # empezo el 5: cobra el 5 y el 20
+    cinco = ingreso_fijo("quincenal", "2026-11-05")
+    assert cobros(cinco, "2026-11-01", "2026-12-31") == ["2026-11-05", "2026-11-20", "2026-12-05", "2026-12-20"]
+    # empezo el 20 (segunda quincena): cobra el 20 y despues el 5 y el 20 de cada mes
+    veinte = ingreso_fijo("quincenal", "2026-11-20")
+    assert cobros(veinte, "2026-11-01", "2026-12-31") == ["2026-11-20", "2026-12-05", "2026-12-20"]
+    # empezo el 15: cobra el 15 y el 30 (en febrero el 28)
+    quince = ingreso_fijo("quincenal", "2027-01-15")
+    assert cobros(quince, "2027-02-01", "2027-02-28") == ["2027-02-15", "2027-02-28"]
+    # empezo el 31: cobra el 15 y el ultimo dia de cada mes
+    treinta_y_uno = ingreso_fijo("quincenal", "2026-10-31")
+    assert cobros(treinta_y_uno, "2026-10-01", "2026-12-31") == [
+        "2026-10-31", "2026-11-15", "2026-11-30", "2026-12-15", "2026-12-31"]
+    # el primer cobro siempre es el dia de inicio (nunca antes)
+    for desde in ["2026-11-01", "2026-11-16", "2026-11-30", "2026-10-31"]:
+        assert cobros(ingreso_fijo("quincenal", desde), "2026-01-01", "2026-12-31")[0] == desde
+
+
+def prueba_quincenal_un_cobro_por_quincena():
+    # empiece el dia que empiece: 24 cobros en un año y exactamente uno en cada quincena
+    # (del 1 al 15 y del 16 a fin de mes, como en fechas.py)
+    for dia in range(1, 32):
+        ingreso = ingreso_fijo("quincenal", f"2026-10-{dia:02d}")
+        cobros = calculos.cobros_ingreso_fijo(ingreso, "2027-01-01", "2027-12-31")
+        quincenas = [(int(f[5:7]), 1 if int(f[8:10]) <= 15 else 2) for f in cobros]
+        assert len(cobros) == 24
+        assert sorted(quincenas) == [(mes, k) for mes in range(1, 13) for k in (1, 2)]
+
+
+def prueba_cobros_casos_raros():
+    cobros = calculos.cobros_ingreso_fijo
+    # cerrado el mismo dia que empieza: nunca llega a cobrar
+    assert cobros(ingreso_fijo("mensual", "2026-11-01", hasta="2026-11-01"), "2026-11-01", "2026-12-31") == []
+    # "desde" mayor que "hasta": no hay cobros
+    assert cobros(ingreso_fijo("mensual", "2026-11-01"), "2026-12-31", "2026-11-01") == []
+    # empieza en el futuro: todavia no cobra
+    futuro = ingreso_fijo("mensual", "2026-12-15")
+    assert cobros(futuro, "2026-11-01", "2026-11-30") == []
+    assert cobros(futuro, "2026-11-01", "2026-12-31") == ["2026-12-15"]
 
 
 def prueba_frecuencia_invalida():
@@ -111,6 +157,19 @@ def prueba_saldo_la_mesada_cobra_cada_mes():
         assert calculos.saldo(HOY, ruta) == 1800
         # un dia antes del tercer cobro solo van dos
         assert calculos.saldo(date(2026, 11, 14), ruta) == 1200
+
+
+def prueba_saldo_de_una_quincena():
+    # "balance de la quincena" del 16 al 31 de diciembre muestra un solo cobro
+    with tempfile.TemporaryDirectory() as carpeta:
+        ruta = ruta_temporal(carpeta)
+        almacen.definir_ingreso_fijo("quincena", 300, "quincenal", "2026-11-01", ruta)
+        fin_de_año = date(2026, 12, 31)
+        assert calculos.saldo_periodo("2026-12-01", "2026-12-15", fin_de_año, ruta) == 300
+        assert calculos.saldo_periodo("2026-12-16", "2026-12-31", fin_de_año, ruta) == 300
+        assert calculos.saldo_periodo("2026-12-01", "2026-12-31", fin_de_año, ruta) == 600
+        # un año completo son 24 cobros
+        assert calculos.saldo_periodo("2027-01-01", "2027-12-31", date(2027, 12, 31), ruta) == 300 * 24
 
 
 def prueba_saldo_no_cuenta_lo_futuro():
@@ -192,11 +251,15 @@ if __name__ == "__main__":
         prueba_sumar_meses,
         prueba_cobros_mensual,
         prueba_cobros_semanal_y_quincenal,
+        prueba_cobros_quincenal,
+        prueba_quincenal_un_cobro_por_quincena,
         prueba_cobros_ingreso_cerrado,
+        prueba_cobros_casos_raros,
         prueba_frecuencia_invalida,
         prueba_saldo_sin_datos,
         prueba_saldo_datos_de_ejemplo,
         prueba_saldo_la_mesada_cobra_cada_mes,
+        prueba_saldo_de_una_quincena,
         prueba_saldo_no_cuenta_lo_futuro,
         prueba_saldo_periodo,
         prueba_cambio_y_fin_de_mesada,
