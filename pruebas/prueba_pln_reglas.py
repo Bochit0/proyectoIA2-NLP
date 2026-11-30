@@ -77,6 +77,33 @@ PERIODOS = [
     ("cuánto dinero me queda", None, None, None),
 ]
 
+# (frase, categoria) -- el usuario dice el nombre de la categoria: "cuanto gaste en salidas"
+CATEGORIAS_NOMBRADAS = [
+    ("cuanto gaste en canasta este mes", "canasta"),
+    ("cuanto gaste en comida este mes", "comida"),
+    ("cuanto gaste en antojos este mes", "antojos"),
+    ("cuanto gaste en pasajes este mes", "pasajes"),
+    ("cuanto gaste en suscripciones este mes", "suscripciones"),
+    ("cuanto gaste en servicios este mes", "servicios"),
+    ("cuanto gaste en salud este mes", "salud"),
+    ("cuanto gaste en educacion este mes", "educacion"),
+    ("cuanto gaste en salidas este mes", "salidas"),
+    ("cuanto gaste en ropa este mes", "ropa"),
+    ("cuánto gasté en educación", "educacion"),
+    ("cuanto gaste en la salud", "salud"),
+    ("cuanto gaste en servicios basicos", "servicios"),
+    ("cuanta plata gaste en salidas este mes", "salidas"),
+    ("total gastado en pasajes", "pasajes"),
+    ("gastos de antojos del mes", "antojos"),
+    # "salidas" con otro sentido: todo el dinero que sale, no la categoria
+    ("tabla de entradas y salidas de la semana", None),
+    ("salidas y entradas del mes", None),
+    ("grafico de ingresos y salidas", None),
+    ("total salida de hoy", None),
+    # "entradas" de un evento si es de la categoria salidas (por la palabra "cine")
+    ("compre entradas para el cine por 40 bs", "salidas"),
+]
+
 
 def probar_gastos():
     errores = 0
@@ -107,6 +134,16 @@ def probar_periodos():
     return errores
 
 
+def probar_categorias_nombradas():
+    errores = 0
+    for frase, categoria in CATEGORIAS_NOMBRADAS:
+        obtenido = extraer_datos(frase, HOY)["categoria"]
+        if obtenido != categoria:
+            errores += 1
+            print(f"FALLA: {frase}\n   esperado {categoria}\n   obtenido {obtenido}")
+    return errores
+
+
 def probar_ingresos_fijos():
     errores = 0
     for frase, nombre, frecuencia, monto in INGRESOS_FIJOS:
@@ -120,6 +157,6 @@ def probar_ingresos_fijos():
 
 
 if __name__ == "__main__":
-    errores = probar_gastos() + probar_periodos() + probar_ingresos_fijos()
-    total = len(GASTOS) + len(PERIODOS) + len(INGRESOS_FIJOS)
+    errores = probar_gastos() + probar_periodos() + probar_categorias_nombradas() + probar_ingresos_fijos()
+    total = len(GASTOS) + len(PERIODOS) + len(CATEGORIAS_NOMBRADAS) + len(INGRESOS_FIJOS)
     print(f"\n{total - errores} de {total} frases correctas")
