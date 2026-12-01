@@ -13,18 +13,20 @@ Usa **spaCy** para procesar el texto, **Flask** para la pagina web y **matplotli
 
 ## Instalacion
 
+El proyecto usa [uv](https://docs.astral.sh/uv/) para el entorno virtual y las dependencias (Python 3.12, que uv descarga solo si no lo tienes).
+
 ```bash
-python -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
+uv sync
 ```
+
+Esto crea la carpeta `.venv` e instala todo lo de `pyproject.toml` con las versiones de `uv.lock`. No hace falta activar el entorno: se usa `uv run` antes de cada comando.
 
 ## Entrenar el modelo (una vez)
 
 El modelo que entiende que quiere decir cada mensaje (la intencion) no se sube al repositorio: cada persona lo entrena en su computadora, y tarda menos de un minuto.
 
 ```bash
-python -m entrenamiento.entrenar
+uv run python -m entrenamiento.entrenar
 ```
 
 Hay que volver a entrenarlo si se cambia `entrenamiento/frases.json`. Si falta, el chat avisa y no se cae.
@@ -36,7 +38,7 @@ Copiar `datos_ejemplo.json` como `datos.json` para tener datos de prueba (o empe
 ## Ejecutar
 
 ```bash
-python app.py
+uv run python app.py
 ```
 
 Abrir http://127.0.0.1:5000 en el navegador. La conversacion se guarda en memoria: se borra al reiniciar el programa (los gastos si quedan en `datos.json`).
@@ -61,12 +63,12 @@ Si el modelo no esta seguro de la intencion, pregunta "quisiste decir...?". Si n
 Desde la carpeta del proyecto:
 
 ```bash
-python -m pruebas.prueba_almacen
-python -m pruebas.prueba_calculos
-python -m pruebas.prueba_pln_reglas
-python -m pruebas.prueba_respuestas
-python -m pruebas.prueba_asistente
-python -m pruebas.prueba_app
+uv run python -m pruebas.prueba_almacen
+uv run python -m pruebas.prueba_calculos
+uv run python -m pruebas.prueba_pln_reglas
+uv run python -m pruebas.prueba_respuestas
+uv run python -m pruebas.prueba_asistente
+uv run python -m pruebas.prueba_app
 ```
 
 No hace falta tener el modelo entrenado para correrlas.

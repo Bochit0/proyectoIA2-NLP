@@ -37,7 +37,7 @@ def cargar_modelo():
     if _nlp is None:
         if not os.path.exists(RUTA_MODELO):
             raise FileNotFoundError(
-                "No existe el modelo de intenciones. Primero ejecuta: python -m entrenamiento.entrenar"
+                "No existe el modelo de intenciones. Primero ejecuta: uv run python -m entrenamiento.entrenar"
             )
         _nlp = spacy.load(RUTA_MODELO)
     return _nlp

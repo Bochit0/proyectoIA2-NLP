@@ -1,5 +1,5 @@
 # Entrena el clasificador de intenciones (textcat de spaCy).
-# Ejecutar desde la carpeta del proyecto:  python -m entrenamiento.entrenar
+# Ejecutar desde la carpeta del proyecto:  uv run python -m entrenamiento.entrenar
 #
 # Pasos:
 #   1. Leer las frases de frases.json

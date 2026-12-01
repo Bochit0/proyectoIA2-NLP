@@ -22,7 +22,7 @@ NO_ENTENDI = (
 
 SIN_MODELO = (
     "Todavía no tengo entrenado el modelo que entiende los mensajes. "
-    "Ejecuta en la terminal «python -m entrenamiento.entrenar», espera a que termine y recarga esta página."
+    "Ejecuta en la terminal «uv run python -m entrenamiento.entrenar», espera a que termine y recarga esta página."
 )
 
 VARIOS_GASTOS = (
