@@ -1,10 +1,18 @@
 /* tema oscuro: fondo negro, globos morados para el asistente y grises para el usuario */
 :root {
     color-scheme: dark;
+    --morado: #6d28d9;
+    --morado-claro: #8b5cf6;
+    --morado-oscuro: #4c1d95;
+    --gris: #3f3f46;
+}
+
+* {
+    box-sizing: border-box;
 }
 
 body {
-    font-family: Arial, sans-serif;
+    font-family: system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
     max-width: 760px;
     margin: 0 auto;
     padding: 0 16px;
@@ -15,17 +23,50 @@ body {
     background: #000;
 }
 
+/* cabecera: nombre de la app y boton para limpiar el chat, siempre arriba */
 header {
+    position: sticky;
+    top: 0;
+    z-index: 2;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 16px 0 8px;
+    gap: 12px;
+    padding: 14px 0 12px;
+    background: #000;
+    border-bottom: 1px solid #27272a;
+}
+
+.marca {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.logo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--morado-claro), var(--morado-oscuro));
+    color: #fff;
+    font-size: 22px;
+    font-weight: 700;
 }
 
 h1 {
-    font-size: 22px;
+    font-size: 20px;
+    letter-spacing: 3px;
     margin: 0;
     color: #fff;
+}
+
+.lema {
+    margin: 2px 0 0;
+    font-size: 12px;
+    color: #a1a1aa;
 }
 
 /* la conversacion */
@@ -34,30 +75,45 @@ h1 {
     display: flex;
     flex-direction: column;
     gap: 10px;
-    padding-top: 8px;
+    padding: 16px 0 8px;
 }
 
 .mensaje {
     max-width: 88%;
     padding: 10px 14px;
-    border-radius: 14px;
-    line-height: 1.4;
+    line-height: 1.45;
     color: #fff;
+    animation: aparecer 0.2s ease-out;
 }
 
 .mensaje p {
     margin: 0;
     white-space: pre-line;
+    overflow-wrap: anywhere;
 }
 
+/* la punta del globo apunta a quien habla */
 .mensaje.usuario {
     align-self: flex-end;
-    background: #3f3f46;
+    background: var(--gris);
+    border-radius: 16px 16px 4px 16px;
 }
 
 .mensaje.bot {
     align-self: flex-start;
-    background: #6d28d9;
+    background: var(--morado);
+    border-radius: 16px 16px 16px 4px;
+}
+
+@keyframes aparecer {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
 }
 
 /* tabla de movimientos: si es larga se desplaza dentro del globo y la cabecera queda fija */
@@ -66,7 +122,7 @@ h1 {
     max-height: 340px;
     overflow: auto;
     border-radius: 8px;
-    background: rgba(0, 0, 0, 0.2);
+    background: rgba(0, 0, 0, 0.25);
 }
 
 table {
@@ -85,14 +141,17 @@ th, td {
 th {
     position: sticky;
     top: 0;
-    background: #4c1d95;
+    background: var(--morado-oscuro);
 }
 
 /* botones de las respuestas (si / no, categorias, ver anteriores...) */
-.botones {
+.botones, .sugerencias {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
+}
+
+.botones {
     margin-top: 10px;
 }
 
@@ -101,6 +160,7 @@ th {
 }
 
 button {
+    font: inherit;
     font-size: 14px;
     padding: 6px 12px;
     border: 1px solid #ddd6fe;
@@ -108,20 +168,38 @@ button {
     background: transparent;
     color: #ede9fe;
     cursor: pointer;
+    transition: background 0.15s, color 0.15s;
 }
 
 button:hover {
     background: #ede9fe;
-    color: #4c1d95;
+    color: var(--morado-oscuro);
+}
+
+button:focus-visible, input:focus-visible {
+    outline: 2px solid var(--morado-claro);
+    outline-offset: 2px;
 }
 
 button.secundario {
     border-color: #52525b;
     color: #d4d4d8;
+    white-space: nowrap;
 }
 
 button.secundario:hover {
-    background: #3f3f46;
+    background: var(--gris);
+    color: #fff;
+}
+
+/* ejemplos para empezar (solo se ven con el chat vacio) */
+.sugerencias button {
+    border-color: #52525b;
+    color: #d4d4d8;
+}
+
+.sugerencias button:hover {
+    background: var(--gris);
     color: #fff;
 }
 
@@ -131,16 +209,19 @@ button.secundario:hover {
     bottom: 0;
     display: flex;
     gap: 8px;
-    padding: 12px 0;
+    padding: 12px 0 16px;
     background: #000;
+    border-top: 1px solid #27272a;
 }
 
 .entrada input {
     flex: 1;
+    min-width: 0;
+    font: inherit;
     font-size: 16px;
-    padding: 10px 14px;
+    padding: 10px 16px;
     border: 1px solid #52525b;
-    border-radius: 20px;
+    border-radius: 22px;
     background: #18181b;
     color: #fff;
 }
@@ -151,19 +232,37 @@ button.secundario:hover {
 
 .entrada input:focus {
     outline: none;
-    border-color: #8b5cf6;
+    border-color: var(--morado-claro);
 }
 
 .entrada button {
-    background: #6d28d9;
-    border-color: #6d28d9;
+    background: var(--morado);
+    border-color: var(--morado);
     color: #fff;
     font-size: 16px;
-    padding: 10px 18px;
-    border-radius: 20px;
+    padding: 10px 20px;
+    border-radius: 22px;
 }
 
 .entrada button:hover {
     background: #7c3aed;
     border-color: #7c3aed;
+    color: #fff;
+}
+
+/* celulares: globos mas anchos y sin lema para que el nombre quepa */
+@media (max-width: 520px) {
+    .mensaje {
+        max-width: 94%;
+    }
+
+    .lema {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mensaje {
+        animation: none;
+    }
 }

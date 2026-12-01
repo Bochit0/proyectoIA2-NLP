@@ -35,13 +35,35 @@ def prueba_pagina_inicial():
         respuesta = cliente.get("/")
         assert respuesta.status_code == 200
         pagina_html = respuesta.get_data(as_text=True)
-        assert "Controlador de gastos" in pagina_html
+        assert "<title>KONTROLA</title>" in pagina_html and "<h1>KONTROLA</h1>" in pagina_html
+        assert "Limpiar chat" in pagina_html and "Borrar conversación" not in pagina_html
         assert "¡Hola!" in pagina_html
         assert 'action="/mensaje"' in pagina_html and 'name="texto"' in pagina_html
         # la caja de texto es el destino de "#final": asi tras enviar la pagina baja y se puede seguir escribiendo
         assert 'id="final"' in pagina_html
         # no usa JavaScript (regla del proyecto)
         assert "<script" not in pagina_html.lower()
+
+
+def prueba_ejemplos_para_empezar():
+    with tempfile.TemporaryDirectory() as carpeta:
+        cliente = preparar(carpeta, "saludo_ayuda")
+        # con el chat vacio hay ejemplos: cada uno es un boton que envia ese mensaje
+        pagina_html = ver(cliente)
+        assert 'class="sugerencias"' in pagina_html
+        assert 'name="texto" value="cuánto me queda"' in pagina_html
+        assert "<script" not in pagina_html.lower()
+
+        # tocar un ejemplo es lo mismo que escribirlo
+        cliente.post("/mensaje", data={"texto": "ayuda"})
+        pagina_html = ver(cliente)
+        assert respuestas.AYUDA.split("\n")[0] in pagina_html
+        # ya hay conversacion: los ejemplos desaparecen
+        assert 'class="sugerencias"' not in pagina_html
+
+        # y al limpiar el chat vuelven
+        cliente.post("/limpiar")
+        assert 'class="sugerencias"' in ver(cliente)
 
 
 def prueba_las_rutas_que_cambian_cosas_solo_aceptan_post():
@@ -202,6 +224,7 @@ def prueba_los_datos_de_verdad_no_se_tocan():
 if __name__ == "__main__":
     pruebas = [
         prueba_pagina_inicial,
+        prueba_ejemplos_para_empezar,
         prueba_las_rutas_que_cambian_cosas_solo_aceptan_post,
         prueba_mensaje_registra_un_gasto,
         prueba_botones,
