@@ -4,17 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>KONTROLA</title>
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236d28d9'/%3E%3Ctext x='16' y='23' font-family='Arial' font-size='20' font-weight='bold' text-anchor='middle' fill='white'%3EK%3C/text%3E%3C/svg%3E">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%236d28d9'/%3E%3C/svg%3E">
     <link rel="stylesheet" href="{{ url_for('static', filename='estilo.css') }}">
 </head>
 <body>
     <header>
-        <div class="marca">
-            <span class="logo">K</span>
-            <div>
-                <h1>KONTROLA</h1>
-                <p class="lema">Tus gastos, conversando</p>
-            </div>
+        <div>
+            <h1>KONTROLA</h1>
+            <p class="lema">Tus gastos, conversando</p>
         </div>
         <form method="post" action="{{ url_for('limpiar') }}">
             <button class="secundario">Limpiar chat</button>
