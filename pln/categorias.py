@@ -1,13 +1,5 @@
-# Diccionario de palabras por categoria (canasta, pasajes, suscripciones...)
-# y si cada categoria es necesaria o extra.
-#
-# Se buscan de dos formas:
-#   - PhraseMatcher por LOWER: la palabra tal cual (sirve para "papas fritas")
-#   - el lema de cada token de la frase: asi "salteñas" encuentra "salteña"
-#
-# No se lematizan las palabras del diccionario sueltas porque el modelo necesita
-# contexto: "salteña" sola da el lema "salteñar" (como si fuera verbo),
-# pero dentro de una frase da "salteña".
+# Categorias de gastos y si son necesarias o extra.
+# Se buscan con PhraseMatcher ("papas fritas") y por el lema de cada palabra ("salteñas" -> "salteña")
 
 from spacy.matcher import PhraseMatcher
 
@@ -55,7 +47,7 @@ CATEGORIAS = {
                      "impresion", "impresión", "lapiz", "lápiz", "boligrafo", "bolígrafo",
                      "universidad", "colegio", "material", "mensualidad", "pension", "pensión", "educación"],
     },
-    # no se llama "salidas" porque "salidas" tambien quiere decir dinero que sale ("total salidas", "mis salidas")
+    # no se llama "salidas" porque se confunde con el dinero que sale
     "diversion": {
         "necesario": False,
         "palabras": ["cine", "fiesta", "cerveza", "trago", "boliche", "discoteca", "karaoke",
@@ -68,21 +60,21 @@ CATEGORIAS = {
     },
 }
 
-# "perdi 10 bs", "se me cayeron 5 bs", "me robaron 20"
+# "perdi 10 bs", "me robaron 20"
 VERBOS_PERDIDA = {"perder", "caer", "robar"}
 
-# para corregir si fue necesario o no: "fue un gusto", "no era necesario"
+# "fue un gusto", "no era necesario"
 PALABRAS_EXTRA = {"gusto", "antojo", "capricho", "extra", "innecesario", "lujo", "darme"}
 PALABRAS_NECESARIO = {"necesario", "necesaria", "necesidad", "obligatorio", "urgente"}
 
-# el nombre de la categoria tambien cuenta como palabra suya: "cuanto gaste en diversion"
+# el nombre de la categoria tambien cuenta como palabra
 for _nombre, _datos in CATEGORIAS.items():
     if _nombre not in _datos["palabras"]:
         _datos["palabras"].append(_nombre)
 
 _matcher = None
 
-# palabra -> categoria, para buscar por lema
+# palabra -> categoria
 PALABRA_A_CATEGORIA = {}
 for _nombre, _datos in CATEGORIAS.items():
     for _palabra in _datos["palabras"]:
@@ -97,7 +89,7 @@ def crear_matcher(nlp):
 
 
 def categoria_de_token(token):
-    # prueba con el lema y con el singular de la palabra ("huevos" -> "huevo")
+    # prueba con el lema y con el singular ("huevos" -> "huevo")
     texto = token.lower_
     for opcion in (token.lemma_, texto, texto[:-1], texto[:-2]):
         if opcion in PALABRA_A_CATEGORIA:
@@ -110,7 +102,6 @@ def categoria_de_token(token):
 
 
 def obtener_categoria(doc, nlp):
-    # devuelve el nombre de la categoria o None si no reconoce ninguna palabra
     if _matcher is None:
         crear_matcher(nlp)
 
@@ -118,7 +109,7 @@ def obtener_categoria(doc, nlp):
         if token.lemma_ in VERBOS_PERDIDA:
             return "perdida"
 
-    # (posicion, categoria) de todo lo que se encontro
+    # (posicion, categoria)
     encontrados = []
     for id_categoria, inicio, fin in _matcher(doc):
         encontrados.append((inicio, nlp.vocab.strings[id_categoria]))
@@ -129,13 +120,13 @@ def obtener_categoria(doc, nlp):
 
     if not encontrados:
         return None
-    # si hay varias, se queda con la primera que aparece en la frase
+    # si hay varias, la primera que aparece
     encontrados.sort()
     return encontrados[0][1]
 
 
 def es_necesario(doc, categoria):
-    # primero se fija si el usuario dijo algo ("fue un gusto"), si no usa el valor de la categoria
+    # primero lo que dijo el usuario, si no el valor de la categoria
     palabras = [token.lower_ for token in doc]
     for i, palabra in enumerate(palabras):
         if palabra in PALABRAS_NECESARIO:

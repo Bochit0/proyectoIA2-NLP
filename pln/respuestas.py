@@ -1,6 +1,4 @@
-# Textos de las respuestas del chat (generacion de lenguaje con plantillas).
-# Aqui solo se arman frases: no se lee ni se guarda nada, asi se puede probar facil.
-# Las fechas entran como texto "AAAA-MM-DD" y "hoy" como date, igual que en el resto del proyecto.
+# Textos de las respuestas del chat (plantillas). Aqui no se lee ni se guarda nada.
 
 from datetime import date
 
@@ -36,7 +34,7 @@ CANCELADO = "Está bien, no hice nada. Dime de otra forma lo que necesitas o esc
 
 PEDIR_MONTO = "¿Cuánto fue? Escríbeme solo el monto, por ejemplo 25."
 
-# solo se anota lo que ya paso: un gasto que ya se hizo o un ingreso que ya se cobro
+# solo se anota lo que ya paso
 GASTO_FUTURO = "Eso todavía no pasó, así que no lo anoté. Cuando lo gastes, avísame y lo anoto."
 INGRESO_FUTURO = "Eso todavía no lo cobraste, así que no lo anoté. Cuando lo cobres, avísame y lo anoto."
 
@@ -44,7 +42,7 @@ NADA_PARA_BORRAR = "No hay nada para borrar todavía."
 
 SIN_INGRESOS_FIJOS = "No tienes ingresos fijos activos."
 
-# lo que dice el bot cuando no esta seguro de la intencion: "¿Quisiste decir ...?"
+# para "¿Quisiste decir ...?"
 DESCRIPCION_INTENCION = {
     "registrar_gasto": "anotar un gasto",
     "registrar_ingreso": "anotar un ingreso",
@@ -60,7 +58,7 @@ DESCRIPCION_INTENCION = {
     "saludo_ayuda": "ver la ayuda",
 }
 
-# cosas que todavia no se pueden hacer (llegan en las fases siguientes)
+# opciones que no estan implementadas
 TODAVIA_NO = {
     "estadisticas": "Las estadísticas todavía no están listas.",
     "grafico": "Los gráficos todavía no están listos.",
@@ -78,7 +76,7 @@ def bs(monto):
 
 
 def fecha_corta(fecha, hoy):
-    # "2026-11-30" -> "hoy" / "ayer" / "anteayer" / "mañana" / "29/11" (con el año si no es este año)
+    # "hoy", "ayer", "mañana" o "29/11" (con el año si no es este año)
     dia = date.fromisoformat(fecha)
     diferencia = (dia - hoy).days
     if diferencia == 0:
@@ -95,7 +93,7 @@ def fecha_corta(fecha, hoy):
 
 
 def cuando(fecha, hoy):
-    # para frases como "Anoté Bs 2 en canasta (necesario) para hoy."
+    # "para hoy", "de ayer", "del 29/11"
     corta = fecha_corta(fecha, hoy)
     if corta in ("hoy", "mañana"):
         return f"para {corta}"
@@ -107,14 +105,14 @@ def cuando(fecha, hoy):
 
 
 def texto_periodo(nombre):
-    # como suena el periodo en una frase: "Gastaste Bs 56 este mes" / "en octubre" / "en los ultimos 6 meses"
+    # "este mes", "en octubre", "en los ultimos 6 meses"
     if nombre in MESES or nombre.startswith("los ultimos"):
         return f"en {nombre}"
     return nombre
 
 
 def periodo_con_de(nombre):
-    # para los titulos: "Gastos de esta semana" / "de octubre" / "del viernes" / "de siempre"
+    # "de esta semana", "del viernes", "de siempre"
     if nombre == "en total":
         return "de siempre"
     if nombre.startswith("el "):
@@ -206,14 +204,14 @@ def saldo_de_periodo(nombre_periodo, ingresado, gastado, saldo):
 
 
 def titulo_tabla(tipo, categoria, nombre_periodo):
-    # "Gastos de comida de este mes" / "Movimientos de octubre" / "Ingresos de la semana pasada"
+    # "Gastos de comida de este mes"
     base = {"gasto": "Gastos", "ingreso": "Ingresos"}.get(tipo, "Movimientos")
     de_categoria = f" de {categoria}" if categoria else ""
     return f"{base}{de_categoria} {periodo_con_de(nombre_periodo)}"
 
 
 def armar_tabla(filas, hoy):
-    # {"columnas": [...], "filas": [[...]]} listo para dibujar en la pagina (todo como texto)
+    # todo como texto, listo para la pagina
     return {
         "columnas": ["Fecha", "Tipo", "Categoría", "Monto", "Detalle"],
         "filas": [[fecha_corta(f["fecha"], hoy), f["tipo"], f["categoria"], bs(f["monto"]), f["texto"]]
@@ -237,7 +235,7 @@ def solo_recientes(mostrando):
 
 
 def pagina_de_tabla(inicio, fin, total):
-    # "inicio" y "fin" cuentan desde 0, como en una lista; las filas van de la mas antigua a la mas reciente
+    # inicio y fin cuentan desde 0
     return f"Movimientos del {inicio + 1} al {fin} de {total}, de los más antiguos a los más recientes."
 
 

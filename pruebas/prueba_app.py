@@ -1,9 +1,6 @@
 # Pruebas de app.py (las rutas de la pagina del chat)
 # Ejecutar desde la carpeta del proyecto:  python -m pruebas.prueba_app
-#
-# Usa el cliente de pruebas de Flask: no abre ningun navegador ni servidor.
-# Como en prueba_asistente.py, el clasificador es de mentira y los datos van a un archivo temporal.
-# "hoy" es el de verdad (la pagina usa la fecha de la computadora), por eso aqui no se prueban fechas.
+# Usa el cliente de pruebas de Flask, un clasificador de mentira y un datos.json temporal
 
 import json
 import os
@@ -18,7 +15,6 @@ PREDECIR_VERDADERO = clasificador.predecir_intencion
 
 
 def preparar(carpeta, intencion="registrar_gasto", confianza=0.9):
-    # deja la pagina limpia, con los datos en una carpeta temporal y el clasificador de mentira
     pagina.app.config["RUTA_DATOS"] = os.path.join(carpeta, "datos_prueba.json")
     pagina.reiniciar()
     clasificador.predecir_intencion = lambda texto: (intencion, confianza)
@@ -39,7 +35,7 @@ def prueba_pagina_inicial():
         assert "Limpiar chat" in pagina_html and "Borrar conversación" not in pagina_html
         assert "¡Hola!" in pagina_html
         assert 'action="/mensaje"' in pagina_html and 'name="texto"' in pagina_html
-        # la caja de texto es el destino de "#final": asi tras enviar la pagina baja y se puede seguir escribiendo
+        # la caja de texto es el destino de "#final"
         assert 'id="final"' in pagina_html
         # no usa JavaScript (regla del proyecto)
         assert "<script" not in pagina_html.lower()
@@ -76,7 +72,7 @@ def prueba_las_rutas_que_cambian_cosas_solo_aceptan_post():
 def prueba_mensaje_registra_un_gasto():
     with tempfile.TemporaryDirectory() as carpeta:
         cliente = preparar(carpeta)
-        # despues de enviar vuelve a la pagina, abajo del todo (y asi no se repite el envio al recargar)
+        # despues de enviar redirige al final de la pagina
         respuesta = cliente.post("/mensaje", data={"texto": "esta mañana gasté 2 bs en pan"})
         assert respuesta.status_code == 302 and respuesta.headers["Location"].endswith("/#final")
 
@@ -101,7 +97,7 @@ def prueba_botones():
         assert "Listo, ahora ese gasto está en canasta (necesario)." in pagina_html
         guardados = almacen.cargar_datos(pagina.app.config["RUTA_DATOS"])["movimientos"]
         assert (guardados[0]["categoria"], guardados[0]["necesario"]) == ("canasta", True)
-        # lo que se toco aparece como mensaje del usuario, y los botones viejos ya no se muestran
+        # el boton aparece como mensaje del usuario y los botones viejos ya no se muestran
         assert '<p>canasta</p>' in pagina_html
         assert 'value="cat:1:canasta"' not in pagina_html
 
@@ -212,7 +208,7 @@ def prueba_modelo_sin_entrenar():
 
 
 def prueba_los_datos_de_verdad_no_se_tocan():
-    # las pruebas usan una carpeta temporal: el datos.json de cada persona queda como estaba
+    # el datos.json de verdad no se toca
     antes = open(almacen.RUTA_DATOS, "rb").read() if os.path.exists(almacen.RUTA_DATOS) else None
     with tempfile.TemporaryDirectory() as carpeta:
         cliente = preparar(carpeta)
