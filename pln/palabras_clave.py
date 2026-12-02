@@ -1,14 +1,9 @@
-# Respaldo por reglas para el clasificador de intenciones.
-# Cuando el modelo (textcat) no esta seguro (confianza menor a 0.5), se buscan palabras clave fuertes.
-# Solo se usa la regla si apunta a UNA sola intencion; si apunta a varias o a ninguna, devuelve None
-# y el asistente sigue como antes (pregunta "quisiste decir...?" o muestra la ayuda).
-#
-# El texto se prepara igual que para el clasificador (minusculas, sin tildes, "pesos" -> "bs"),
-# asi "gráfico" y "grafico" son la misma palabra.
+# Respaldo por palabras clave cuando el modelo no esta seguro (menos de 0.5).
+# Solo devuelve una intencion si todas las pistas apuntan a la misma.
 
 from pln.texto import normalizar, quitar_tildes
 
-# palabras exactas, comienzos de palabra y frases de cada intencion
+# palabras, raices y frases de cada intencion
 REGLAS = {
     "saludo_ayuda": {
         "palabras": {"hola", "ola", "buenas", "buenos", "ayuda"},
@@ -34,21 +29,18 @@ REGLAS = {
     },
 }
 
-# estimar solo cuenta si NO hay monto: "cuanto gastare mañana" es una estimacion,
-# pero "voy a gastar 30 en el cine" es un gasto (en futuro, que el asistente no anota)
+# estimar solo si no hay monto: "voy a gastar 30 en el cine" es un gasto en futuro
 ESTIMAR = {
     "palabras": {"gastare", "gastaremos", "necesitare"},
     "raices": ("estim", "predic", "predec", "pronostic"),
     "frases": ["voy a gastar"],
 }
 
-# "dame mis gastos", "muestrame los ingresos": pedir + que cosa -> ver_tabla
+# "dame mis gastos", "muestrame los ingresos" -> ver_tabla
 PEDIR = {"dame", "muestrame", "mostrame", "ver", "quiero"}
 COSAS_DE_TABLA = {"gastos", "ingresos", "egresos", "entradas", "salidas"}
 
-# un monto junto a uno de estos verbos es un gasto: "compre 2 kilos de papa por 10 bs".
-# Tambien las formas en futuro ("voy a pagar 100", "gastare 20"): el asistente ve que todavia
-# no paso y responde que no lo anota
+# un monto con uno de estos verbos es un gasto (en futuro el asistente no lo anota)
 VERBOS_GASTO = {"gaste", "gasto", "gastamos", "pague", "pago", "pagamos", "compre", "compro",
                 "compramos", "costo", "costaron",
                 "gastar", "pagar", "comprar", "gastare", "pagare", "comprare"}
@@ -56,7 +48,7 @@ FRASES_GASTO = ["se me fue", "se me fueron"]
 
 
 def preparar(texto):
-    # devuelve (lista de palabras, texto con espacios alrededor para buscar frases completas)
+    # (palabras, texto con espacios alrededor para buscar frases)
     limpio = quitar_tildes(normalizar(texto))
     palabras = [palabra.strip("¿?¡!.,;:") for palabra in limpio.split()]
     palabras = [palabra for palabra in palabras if palabra]
@@ -81,7 +73,6 @@ def es_gasto(palabras, texto, tiene_monto):
 
 
 def intencion_por_reglas(texto, tiene_monto):
-    # devuelve la intencion si las palabras clave apuntan a una sola, o None
     palabras, texto_completo = preparar(texto)
     encontradas = set()
     for intencion, regla in REGLAS.items():

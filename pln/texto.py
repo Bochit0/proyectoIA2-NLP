@@ -1,5 +1,4 @@
-# Limpieza del texto antes de analizarlo.
-# Esta aparte para que el entrenamiento y el chat limpien el texto exactamente igual.
+# Limpieza del texto (la usan el entrenamiento y el chat)
 
 import re
 
@@ -20,6 +19,5 @@ def normalizar(texto):
 
 
 def quitar_tildes(texto):
-    # para el clasificador: "gasté" y "gaste" tienen que ser la misma palabra.
-    # La ñ se deja ("mañana" no es "manana")
+    # la ñ se deja ("mañana" no es "manana")
     return texto.translate(TILDES)

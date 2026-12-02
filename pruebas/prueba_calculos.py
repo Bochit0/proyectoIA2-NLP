@@ -1,7 +1,6 @@
 # Pruebas de finanzas/calculos.py (cobros de ingresos fijos, saldo, totales y tabla) y de fechas.sumar_meses
 # Ejecutar desde la carpeta del proyecto:  python -m pruebas.prueba_calculos
-#
-# "hoy" se fija en el lunes 30/11/2026 para que las pruebas den siempre lo mismo.
+# "hoy" es el lunes 30/11/2026
 
 import os
 import tempfile
@@ -18,7 +17,7 @@ def ruta_temporal(carpeta):
 
 
 def ingreso_fijo(frecuencia, desde, hasta=None, monto=100):
-    # un ingreso fijo como los que guarda almacen.py, para probar los cobros sin archivo
+    # ingreso fijo sin archivo
     return {"id": 1, "nombre": "prueba", "monto": monto, "frecuencia": frecuencia, "desde": desde, "hasta": hasta}
 
 
@@ -445,8 +444,7 @@ def prueba_tabla_cruza_el_cambio_de_año():
 
 
 def prueba_tabla_cuadra_con_el_saldo():
-    # para cualquier periodo: ingresos de la tabla - gastos de la tabla = saldo del periodo,
-    # y los totales son la suma de las filas de su tipo
+    # ingresos - gastos de la tabla = saldo del periodo
     with tempfile.TemporaryDirectory() as carpeta:
         ruta = ruta_temporal(carpeta)
         preparar_datos(ruta)

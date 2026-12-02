@@ -1,9 +1,6 @@
 # Pruebas de asistente.py (lo que responde el chat y lo que guarda)
 # Ejecutar desde la carpeta del proyecto:  python -m pruebas.prueba_asistente
-#
-# No hace falta tener el modelo de intenciones entrenado: se usa un clasificador de mentira
-# que siempre dice la intencion que se le pide. La extraccion de datos (monto, fecha, categoria) es la real.
-# "hoy" se fija en el lunes 30/11/2026 para que las pruebas den siempre lo mismo.
+# Usa un clasificador de mentira (no hace falta el modelo entrenado). "hoy" es el lunes 30/11/2026.
 
 import json
 import os
@@ -39,8 +36,7 @@ def movimientos(ruta):
 
 
 def datos_de_ejemplo(ruta):
-    # los datos de datos_ejemplo.json mas un gasto de octubre:
-    # entra 600 de mesada + 150, sale 9 + 2 + 45 este mes y 100 en octubre  ->  saldo 594
+    # datos_ejemplo.json mas un gasto de 100 en octubre -> saldo 594
     almacen.definir_ingreso_fijo("mesada", 600, "mensual", "2026-11-01", ruta)
     almacen.agregar_movimiento("gasto", 9, "pasajes", True, "2026-11-28", "hoy gaste 9 bs en pasaje", ruta)
     almacen.agregar_movimiento("gasto", 2, "canasta", True, "2026-11-29", "esta mañana gaste 2 bs en pan", ruta)
@@ -50,8 +46,7 @@ def datos_de_ejemplo(ruta):
 
 
 def muchos_gastos(ruta, *grupos):
-    # grupos de gastos de noviembre, por ejemplo ("comida", 150), ("pasajes", 20); el texto de cada uno es
-    # "gasto 1", "gasto 2"... y las fechas van subiendo, asi se ve en que orden salen en la tabla
+    # gastos de noviembre por categoria, con texto "gasto 1", "gasto 2"... en orden de fecha
     total = sum(cantidad for _, cantidad in grupos)
     gastos, numero = [], 0
     for categoria, cantidad in grupos:
@@ -74,7 +69,7 @@ def prueba_gasto_con_categoria_conocida():
         ruta = ruta_temporal(carpeta)
         almacen.definir_ingreso_fijo("mesada", 600, "mensual", "2026-11-01", ruta)
         r = decir("esta mañana gasté 2 bs en pan", "registrar_gasto", ruta)
-        # el ejemplo del contexto del proyecto
+        # el ejemplo del enunciado
         assert r["texto"] == "Anoté Bs 2 en canasta (necesario) para hoy. Te quedan Bs 598."
         assert r["pendiente"] is None and r["tabla"] is None
         assert len(r["botones"]) == len(categorias.CATEGORIAS)
@@ -152,7 +147,7 @@ def prueba_varios_gastos_en_un_mensaje():
     with tempfile.TemporaryDirectory() as carpeta:
         ruta = ruta_temporal(carpeta)
         for texto in ("gaste 25 en pasajes y 40 en almuerzo", "me pagaron 100 en efectivo y 50 en transferencia"):
-            # se avisa antes de clasificar: el modelo real tomo la primera frase por una consulta
+            # se avisa antes de clasificar
             r = asistente.responder(texto, None, HOY, ruta, predictor_que_no_debe_usarse)
             assert r["texto"] == respuestas.VARIOS_GASTOS and r["pendiente"] is None
         assert movimientos(ruta) == []
@@ -434,7 +429,7 @@ def prueba_tabla_larga_con_categoria():
 
 
 def prueba_totales_de_una_tabla_larga_cuentan_todo():
-    # un balance con 120 gastos de Bs 1 y 120 ingresos de Bs 2: los totales no dependen de las 100 filas que se ven
+    # 120 gastos de Bs 1 y 120 ingresos de Bs 2: los totales cuentan todas las filas
     with tempfile.TemporaryDirectory() as carpeta:
         ruta = ruta_temporal(carpeta)
         movs = []
@@ -512,8 +507,7 @@ def prueba_zonas_de_confianza():
     assert clasificador.zona_de_confianza(0.29) == "ayuda"
     assert clasificador.zona_de_confianza(0.0) == "ayuda"
 
-    # "pan 2 bs" no tiene palabras clave (no dice gaste, pague, compre...), asi que con poca
-    # confianza no entra el respaldo por reglas y se ve lo que hace cada zona
+    # "pan 2 bs" no tiene palabras clave, asi se ve lo que hace cada zona de confianza
     with tempfile.TemporaryDirectory() as carpeta:
         ruta = ruta_temporal(carpeta)
         # no esta seguro: pregunta y todavia no guarda
@@ -544,7 +538,7 @@ def prueba_zonas_de_confianza():
 
 
 def prueba_respaldo_por_palabras_clave():
-    # con poca confianza, si las palabras clave apuntan a una sola intencion se usa esa (y no la del modelo)
+    # con poca confianza se usan las palabras clave si apuntan a una sola intencion
     with tempfile.TemporaryDirectory() as carpeta:
         ruta = ruta_temporal(carpeta)
         datos_de_ejemplo(ruta)

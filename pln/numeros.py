@@ -1,5 +1,4 @@
-# Convierte numeros escritos con palabras ("veinticinco", "ciento veinte") a numeros.
-# Lo usan interprete.py (montos) y fechas.py ("hace tres dias").
+# Numeros escritos con palabras ("ciento veinte" -> 120)
 
 NUMEROS = {
     "cero": 0, "uno": 1, "dos": 2, "tres": 3, "cuatro": 4, "cinco": 5,
@@ -18,8 +17,7 @@ NUMEROS = {
     "mil": 1000,
 }
 
-# "un" y "una" solo se usan para cosas como "hace una semana",
-# no para montos ("compre una polera" no es 1 bs)
+# solo para "hace una semana", no como monto ("compre una polera" no es 1 bs)
 UNO = {"un": 1, "una": 1}
 
 
@@ -28,8 +26,7 @@ def es_palabra_numero(palabra):
 
 
 def palabras_a_numero(palabras):
-    # ["ciento", "veinte"] -> 120 ; ["dos", "mil", "quinientos"] -> 2500
-    # ["treinta", "y", "cinco"] -> 35
+    # ["dos", "mil", "quinientos"] -> 2500
     total = 0
     actual = 0
     for palabra in palabras:
@@ -46,13 +43,13 @@ def palabras_a_numero(palabras):
 
 
 def texto_a_numero(texto):
-    # para un solo token: "9", "2.50", "1.500" o "nueve". Devuelve None si no es numero.
+    # "9", "2.50", "1.500" o "nueve"; None si no es numero
     if texto in NUMEROS:
         return NUMEROS[texto]
     if texto in UNO:
         return UNO[texto]
 
-    # "1.500" con punto de miles -> 1500
+    # punto de miles: "1.500" -> 1500
     partes = texto.split(".")
     if len(partes) > 1 and all(len(p) == 3 for p in partes[1:]) and partes[0].isdigit():
         texto = texto.replace(".", "")

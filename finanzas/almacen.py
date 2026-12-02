@@ -1,17 +1,10 @@
-# Lee y guarda los movimientos en datos.json
-#
-# Estructura del archivo:
-# {
-#   "ingresos_fijos": [ {id, nombre, monto, frecuencia, desde, hasta} ],
-#   "movimientos":    [ {id, tipo, monto, categoria, necesario, fecha, texto} ]
-# }
-# Las fechas se guardan como texto "AAAA-MM-DD".
-# Un ingreso fijo esta activo mientras desde <= fecha < hasta (hasta = None es que sigue vigente).
+# Lee y guarda los movimientos y los ingresos fijos en datos.json
+# Las fechas se guardan como texto "AAAA-MM-DD"
 
 import json
 import os
 
-# datos.json queda en la carpeta del proyecto, sin importar desde donde se ejecute python
+# datos.json va en la carpeta del proyecto
 RUTA_DATOS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "datos.json")
 FRECUENCIAS = ["semanal", "quincenal", "mensual"]
 TIPOS = ["gasto", "ingreso"]
@@ -29,13 +22,13 @@ def cargar_datos(ruta=RUTA_DATOS):
         with open(ruta, "r", encoding="utf-8") as archivo:
             datos = json.load(archivo)
     except json.JSONDecodeError:
-        # si el archivo esta dañado no lo borramos, lo renombramos y empezamos de cero
+        # si esta dañado se renombra y se empieza de cero
         respaldo = nombre_respaldo(ruta)
         os.rename(ruta, respaldo)
         print(f"Aviso: {ruta} estaba dañado, se guardo una copia en {respaldo}")
         return datos_vacios()
 
-    # por si el archivo existe pero le falta alguna lista
+    # por si falta alguna lista
     datos.setdefault("ingresos_fijos", [])
     datos.setdefault("movimientos", [])
     return datos
@@ -52,8 +45,7 @@ def nombre_respaldo(ruta):
 
 
 def guardar_datos(datos, ruta=RUTA_DATOS):
-    # primero se escribe en un archivo temporal y despues se reemplaza el verdadero,
-    # asi si algo falla a la mitad (o se cierra el programa) datos.json no queda a medio escribir
+    # se escribe primero en un .tmp para que datos.json no quede a medias si algo falla
     temporal = ruta + ".tmp"
     try:
         with open(temporal, "w", encoding="utf-8") as archivo:
@@ -93,7 +85,7 @@ def agregar_movimiento(tipo, monto, categoria, necesario, fecha, texto, ruta=RUT
 
 
 def obtener_movimientos(desde=None, hasta=None, tipo=None, ruta=RUTA_DATOS):
-    # desde y hasta incluidos, como texto "AAAA-MM-DD" (se pueden comparar directo)
+    # desde y hasta incluidos
     datos = cargar_datos(ruta)
     resultado = []
     for movimiento in datos["movimientos"]:
@@ -117,8 +109,6 @@ def borrar_ultimo(ruta=RUTA_DATOS):
 
 
 def cambiar_categoria(id_movimiento, categoria, necesario, ruta=RUTA_DATOS):
-    # corrige la categoria de un movimiento que ya se guardo
-    # devuelve el movimiento cambiado, o None si no existe ese id
     datos = cargar_datos(ruta)
     for movimiento in datos["movimientos"]:
         if movimiento["id"] == id_movimiento:
@@ -141,7 +131,7 @@ def definir_ingreso_fijo(nombre, monto, frecuencia, desde, ruta=RUTA_DATOS):
 
     datos = cargar_datos(ruta)
 
-    # si ya habia uno con el mismo nombre (ej: la mesada subio), se cierra el anterior
+    # si ya habia uno con ese nombre (ej: subio la mesada) se cierra el anterior
     for ingreso in ingresos_fijos_activos(datos):
         if ingreso["nombre"] == nombre:
             ingreso["hasta"] = desde
@@ -160,9 +150,8 @@ def definir_ingreso_fijo(nombre, monto, frecuencia, desde, ruta=RUTA_DATOS):
 
 
 def quitar_ingreso_fijo(nombre, fecha, ruta=RUTA_DATOS):
-    # "ya no tengo mesada": se cierra con fecha hasta, no se borra,
-    # asi los meses anteriores se siguen calculando bien.
-    # Si nombre es None y hay un solo ingreso activo, se quita ese.
+    # no se borra, se cierra con "hasta" para que los meses anteriores sigan bien
+    # sin nombre y con un solo ingreso activo, se quita ese
     datos = cargar_datos(ruta)
     activos = ingresos_fijos_activos(datos)
 

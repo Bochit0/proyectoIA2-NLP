@@ -1,9 +1,5 @@
-# Convierte expresiones de tiempo ("ayer", "esta mañana", "el lunes", "hace 3 dias")
-# en una fecha real.
-#
-# Hay dos casos:
-#   obtener_fecha(doc, hoy)   -> cuando se registra un gasto: ¿que dia fue?
-#   obtener_periodo(doc, hoy) -> cuando se consulta: ¿de que periodo? (desde, hasta)
+# Fechas a partir del texto ("ayer", "el lunes", "hace 3 dias")
+# obtener_fecha: que dia fue un gasto / obtener_periodo: de que fechas se pregunta
 
 from datetime import date, timedelta
 
@@ -23,13 +19,13 @@ MESES = {
 UNIDADES_DIAS = {"dia": 1, "día": 1, "dias": 1, "días": 1, "semana": 7, "semanas": 7}
 UNIDADES_MESES = {"mes": 1, "meses": 1}
 
-# palabras antes de "mañana" que indican que es la mañana de hoy ("esta mañana", "en la mañana")
+# "esta mañana", "en la mañana" es hoy
 ANTES_DE_MAÑANA_HOY = {"esta", "la", "de", "por", "en"}
 
 PALABRAS_PASADO = {"pasado", "pasada", "anterior"}
 PALABRAS_PROXIMO = {"proximo", "próximo", "proxima", "próxima", "siguiente", "viene"}
 
-# "en total" es todo lo guardado, sin limite de fechas: "cuanto he gastado en total"
+# "en total" es todo lo guardado
 DESDE_SIEMPRE = date(1900, 1, 1)
 EXPRESIONES_EN_TOTAL = ("en total", "total gastado", "total ingresado", "hasta ahora", "siempre", "acumulado")
 
@@ -38,7 +34,7 @@ NO_SON_VERBOS = {"qué", "café", "bebé", "puré", "aquí", "allí", "ahí", "a
                  "maní", "ají", "menú", "papá", "mamá", "también", "después", "jamás"}
 
 TERMINACIONES_PASADO = ("é", "aste", "ó", "í", "iste", "ió", "aron", "ieron")
-# "pagaré", "comeré", "iré" tambien terminan en é pero son futuro
+# "pagaré", "iré" terminan en é pero son futuro
 TERMINACIONES_FUTURO = ("aré", "eré", "iré")
 
 
@@ -50,8 +46,7 @@ def es_verbo_en_pasado(token):
     # "he gastado": participio despues de haber
     if "Part" in token.morph.get("VerbForm") and token.i > 0 and token.doc[token.i - 1].lemma_ == "haber":
         return True
-    # respaldo: el modelo a veces etiqueta "gasté" como presente o como nombre propio,
-    # asi que tambien miramos la terminacion de la palabra
+    # respaldo: el modelo a veces etiqueta "gasté" como presente, se mira la terminacion
     texto = token.lower_
     if token.pos_ in ("VERB", "AUX", "PROPN") and texto not in NO_SON_VERBOS and len(texto) > 3:
         return texto.endswith(TERMINACIONES_PASADO)
@@ -80,7 +75,7 @@ def palabras_de(doc):
 
 
 def buscar_cantidad_antes_de(palabras, unidades):
-    # busca "3 dias", "tres semanas", "6 meses"... devuelve (posicion, numero, unidad)
+    # "3 dias", "tres semanas" -> (posicion, numero, unidad)
     for i in range(1, len(palabras)):
         if palabras[i] in unidades:
             numero = texto_a_numero(palabras[i - 1])
@@ -105,7 +100,6 @@ def proximo_dia_semana(hoy, dia_semana):
 
 
 def mañana_es_de_hoy(palabras, i):
-    # "esta mañana", "en la mañana" -> la mañana de hoy
     return i > 0 and palabras[i - 1] in ANTES_DE_MAÑANA_HOY
 
 
@@ -142,7 +136,7 @@ def obtener_fecha(doc, hoy=None):
 
     if "mañana" in palabras:
         i = palabras.index("mañana")
-        # "esta mañana gaste" o "mañana gaste" (verbo en pasado) -> fue hoy en la mañana
+        # "esta mañana gaste" o "mañana gaste" (en pasado) fue hoy
         if mañana_es_de_hoy(palabras, i) or pasado:
             return {"fecha": hoy, "futuro": False}
         return {"fecha": hoy + timedelta(days=1), "futuro": True}
@@ -159,14 +153,13 @@ def restar_meses(fecha, meses):
     while mes <= 0:
         mes += 12
         año -= 1
-    # si el dia no existe en ese mes (ej: 31 de febrero) se usa el ultimo dia del mes
+    # si el dia no existe en ese mes se usa el ultimo
     dia = min(fecha.day, dias_del_mes(año, mes))
     return date(año, mes, dia)
 
 
 def sumar_meses(fecha, meses):
-    # el mismo dia unos meses despues (con meses negativo va hacia atras)
-    # si el dia no existe en ese mes (ej: 31 de abril) se usa el ultimo dia del mes
+    # si el dia no existe en ese mes (31 de abril) se usa el ultimo
     mes = fecha.month - 1 + meses
     año = fecha.year + mes // 12
     mes = mes % 12 + 1
@@ -187,20 +180,19 @@ def periodo(nombre, desde, hasta):
 
 
 def hay_en_total(palabras):
-    # "en total", "total gastado", "hasta ahora"...
-    # se rodea con espacios para no encontrar la expresion a la mitad de otra palabra
+    # con espacios para no encontrarla dentro de otra palabra
     texto = " " + " ".join(palabras) + " "
     return any(f" {expresion} " in texto for expresion in EXPRESIONES_EN_TOTAL)
 
 
 def obtener_periodo(doc, hoy=None):
-    # devuelve {"nombre", "desde", "hasta"} o None si la frase no menciona un periodo
+    # None si la frase no dice un periodo
     if hoy is None:
         hoy = date.today()
     palabras = palabras_de(doc)
     pasado = any(p in PALABRAS_PASADO for p in palabras)
 
-    # "ultimos 6 meses", "los ultimos 10 dias", "3 semanas" (pero no "hace 3 dias")
+    # "ultimos 6 meses", "3 semanas" (pero no "hace 3 dias")
     encontrado = buscar_cantidad_antes_de(palabras, UNIDADES_MESES)
     if encontrado and not (encontrado[0] > 0 and palabras[encontrado[0] - 1] == "hace"):
         _, numero, _ = encontrado
@@ -236,7 +228,7 @@ def obtener_periodo(doc, hoy=None):
         return periodo("esta semana", lunes, hoy)
 
     if "quincena" in palabras:
-        # primera quincena: del 1 al 15, segunda: del 16 a fin de mes
+        # primera quincena del 1 al 15, segunda del 16 a fin de mes
         if hoy.day <= 15:
             inicio = hoy.replace(day=1)
             if pasado:
@@ -252,7 +244,7 @@ def obtener_periodo(doc, hoy=None):
     for palabra in palabras:
         if palabra in MESES:
             mes = MESES[palabra]
-            # si el mes todavia no llego este año, es el del año pasado
+            # si el mes todavia no llego, es del año pasado
             año = hoy.year if mes <= hoy.month else hoy.year - 1
             fin = date(año, mes, dias_del_mes(año, mes))
             return periodo(palabra, date(año, mes, 1), min(fin, hoy))
@@ -273,8 +265,7 @@ def obtener_periodo(doc, hoy=None):
             return periodo("el año pasado", date(hoy.year - 1, 1, 1), date(hoy.year - 1, 12, 31))
         return periodo("este año", date(hoy.year, 1, 1), hoy)
 
-    # solo si no dijo ningun periodo: "cuanto he gastado en total" es todo lo guardado
-    # ("cuanto gaste en total esta quincena" si dijo periodo, y se usa ese)
+    # solo si no dijo otro periodo
     if hay_en_total(palabras):
         return periodo("en total", DESDE_SIEMPRE, hoy)
 

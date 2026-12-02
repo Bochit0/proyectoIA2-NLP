@@ -1,7 +1,6 @@
 # Pruebas de las reglas de PLN (monto, fecha, categoria, periodo)
 # Ejecutar desde la carpeta del proyecto:  python -m pruebas.prueba_pln_reglas
-#
-# "hoy" se fija en el lunes 30/11/2026 para que las pruebas den siempre lo mismo.
+# "hoy" es el lunes 30/11/2026
 
 import json
 import os
@@ -11,7 +10,7 @@ from pln.interprete import extraer_datos, extraer_ingreso_fijo, hay_varios_gasto
 
 HOY = date(2026, 11, 30)
 
-# (frase, hay mas de un gasto?) -- el chat tiene que avisar cuando hay mas de un gasto en el mensaje
+# (frase, hay mas de un gasto?)
 VARIOS_GASTOS = [
     ("gaste 25 en pasajes y 40 en almuerzo", True),
     ("pague 50 bs de luz y 30 de agua", True),
@@ -216,7 +215,7 @@ def probar_periodos():
     errores = 0
     for frase, nombre, desde, hasta in PERIODOS:
         periodo = extraer_datos(frase, HOY)["periodo"]
-        # sin periodo se espera (None, None, None); si aparece uno donde no se esperaba, tambien es falla
+        # sin periodo se espera (None, None, None)
         if periodo is None:
             obtenido = (None, None, None)
         else:

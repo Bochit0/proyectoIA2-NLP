@@ -1,21 +1,8 @@
-# Asistente del chat: recibe el mensaje del usuario, decide que quiere (la intencion) y responde.
-# Junta el PLN (pln/) con los datos y los calculos (finanzas/).
-# No usa Flask: asi se puede probar sin abrir la pagina.
+# Asistente del chat: entiende el mensaje, decide que hacer y arma la respuesta.
+# No usa Flask, asi se puede probar sin la pagina.
 #
-# responder(texto, pendiente) devuelve un diccionario con:
-#   "texto"      lo que dice el bot
-#   "tabla"      {"columnas": [...], "filas": [[...]]} o None
-#   "botones"    lista de {"texto": ..., "valor": ...} o None
-#   "pendiente"  lo que el bot espera en el siguiente mensaje, o None
-# Si "pendiente" no es None, la pagina tiene que guardarlo y pasarlo en la siguiente llamada.
-# Los botones se atienden con elegir(valor, pendiente).
-#
-# Segun que tan seguro este el modelo de la intencion (pln/clasificador.py):
-#   0.5 o mas: hace lo que pidio
-#   menos de 0.5: primero se buscan palabras clave (pln/palabras_clave.py); si apuntan a una sola intencion, se usa esa
-#   si no: de 0.3 a 0.5 pregunta "quisiste decir...?" y con menos de 0.3 muestra la ayuda
-#
-# Solo se anota lo que ya paso (gasto hecho, ingreso cobrado): lo que esta en futuro no se guarda.
+# responder() y elegir() devuelven un diccionario con:
+#   texto, tabla, botones y pendiente (lo que se espera en el siguiente mensaje)
 
 import re
 from datetime import date, timedelta
@@ -29,11 +16,10 @@ NO = {"no", "nop", "cancelar", "cancela"}
 
 BOTONES_SI_NO = [{"texto": "Sí", "valor": "si"}, {"texto": "No", "valor": "no"}]
 
-# categoria que se usa cuando no se reconoce ninguna palabra del gasto
+# cuando no se reconoce la categoria
 CATEGORIA_DESCONOCIDA = "otros"
 
-# una tabla muestra como maximo estas filas (las mas recientes); las anteriores se piden con un boton.
-# Los totales siempre cuentan todas las filas
+# filas que se muestran (las mas recientes); las anteriores se piden con un boton
 MAX_FILAS_TABLA = 100
 
 
@@ -51,7 +37,7 @@ def botones_de_categoria(id_movimiento):
 
 
 def periodo_de(datos, hoy):
-    # (desde, hasta, nombre, por_defecto): el periodo que dijo el usuario o este mes si no dijo ninguno
+    # el periodo del mensaje o este mes si no dijo ninguno
     periodo = datos["periodo"]
     if periodo is None:
         desde, hasta = calculos.este_mes(hoy)
@@ -76,7 +62,7 @@ def pedir_confirmacion(intencion, texto):
 def registrar_gasto(texto, hoy, ruta, datos=None):
     if datos is None:
         datos = interprete.extraer_datos(texto, hoy)
-    # solo se anota lo que ya paso: "voy a gastar 30", "mañana pagare 20" no se guardan
+    # lo que esta en futuro no se guarda
     if datos["futuro"]:
         return hacer_respuesta(respuestas.GASTO_FUTURO)
     if datos["monto"] is None or datos["monto"] <= 0:
@@ -93,7 +79,6 @@ def registrar_gasto(texto, hoy, ruta, datos=None):
 def registrar_ingreso(texto, hoy, ruta, datos=None):
     if datos is None:
         datos = interprete.extraer_datos(texto, hoy)
-    # igual que los gastos: "mañana me pagan 100" todavia no se cobro
     if datos["futuro"]:
         return hacer_respuesta(respuestas.INGRESO_FUTURO)
     if datos["monto"] is None or datos["monto"] <= 0:
@@ -111,8 +96,7 @@ def ingreso_fijo(texto, hoy, ruta, datos=None):
         return pedir_monto("ingreso_fijo", texto, datos)
 
     nombre = datos["nombre"] or "ingreso fijo"
-    # si ya existe igual (mismo nombre, monto y frecuencia) no se cambia nada:
-    # volver a definirlo haria cobrar otra vez hoy
+    # si ya existe igual no se cambia nada (si no cobraria otra vez hoy)
     for activo in almacen.ingresos_fijos_activos(almacen.cargar_datos(ruta)):
         if (activo["nombre"], activo["monto"], activo["frecuencia"]) == (nombre, datos["monto"], datos["frecuencia"]):
             return hacer_respuesta(respuestas.ingreso_fijo_repetido(activo))
@@ -126,11 +110,11 @@ def ingreso_fijo(texto, hoy, ruta, datos=None):
 
 
 def quitar(nombre, hoy, ruta):
-    # cierra el ingreso fijo desde hoy; devuelve el texto de respuesta o None si no lo encuentra
+    # devuelve el texto de la respuesta o None si no lo encuentra
     quitado = almacen.quitar_ingreso_fijo(nombre, hoy.isoformat(), ruta)
     if quitado is None:
         return None
-    # si hoy era dia de cobro, ese cobro ya no cuenta (el ultimo dia "hasta" no cobra)
+    # si hoy era dia de cobro, ese cobro ya no cuenta
     como_estaba = dict(quitado, hasta=None)
     cobraba_hoy = bool(calculos.cobros_ingreso_fijo(como_estaba, hoy.isoformat(), hoy.isoformat()))
     return respuestas.ingreso_fijo_quitado(quitado, cobraba_hoy)
@@ -167,7 +151,7 @@ def consultar_saldo(texto, hoy, ruta, datos=None):
     if datos is None:
         datos = interprete.extraer_datos(texto, hoy)
     periodo = datos["periodo"]
-    # sin periodo, "en total" o de un solo dia ("hoy", "ayer", "el viernes") se da el saldo de siempre
+    # sin periodo, "en total" o de un solo dia se da el saldo de siempre
     if periodo is None or periodo["nombre"] == "en total" or periodo["desde"] == periodo["hasta"]:
         return hacer_respuesta(respuestas.saldo_total(calculos.saldo(hoy, ruta)))
 
@@ -188,7 +172,7 @@ def ver_tabla(texto, hoy, ruta, datos=None):
     filas = calculos.tabla(desde, hasta, tipo, categoria, hoy, ruta)
     if not filas:
         return hacer_respuesta(respuestas.tabla_vacia(titulo))
-    # los totales cuentan todas las filas, aunque solo se muestren las mas recientes
+    # los totales cuentan todas las filas aunque no se muestren todas
     ingresado = sum(calculos.a_centavos(fila["monto"]) for fila in filas if fila["tipo"] == "ingreso")
     gastado = sum(calculos.a_centavos(fila["monto"]) for fila in filas if fila["tipo"] == "gasto")
     resumen = respuestas.resumen_tabla(
@@ -203,15 +187,14 @@ def ver_tabla(texto, hoy, ruta, datos=None):
 
 
 def boton_anteriores(desde, hasta, tipo, categoria, quedan):
-    # "quedan" es cuantas filas mas antiguas faltan por mostrar; el valor lleva todo lo necesario para
-    # volver a armar la tabla: "mas:<desde>:<hasta>:<tipo o ->:<categoria o ->:<quedan>"
+    # "mas:<desde>:<hasta>:<tipo>:<categoria>:<filas que faltan>"
     valor = f"mas:{desde}:{hasta}:{tipo or '-'}:{categoria or '-'}:{quedan}"
     cuantas = min(MAX_FILAS_TABLA, quedan)
     return {"texto": "Ver 1 anterior" if cuantas == 1 else f"Ver {cuantas} anteriores", "valor": valor}
 
 
 def mostrar_anteriores(valor, hoy, ruta):
-    # atiende el boton "Ver ... anteriores": muestra las MAX_FILAS_TABLA filas que van antes de las ya mostradas
+    # boton "Ver anteriores"
     partes = valor.split(":", 5)
     if len(partes) != 6:
         return hacer_respuesta(respuestas.NO_DISPONIBLE)
@@ -239,14 +222,13 @@ def borrar_ultimo(texto, hoy, ruta, datos=None):
     if not movimientos:
         return hacer_respuesta(respuestas.NADA_PARA_BORRAR)
     ultimo = movimientos[-1]
-    # no se puede deshacer, asi que primero se pregunta
+    # primero se pregunta
     pendiente = {"tipo": "borrar", "id": ultimo["id"]}
     return hacer_respuesta(respuestas.pedir_borrar(ultimo, hoy), botones=BOTONES_SI_NO, pendiente=pendiente)
 
 
 def confirmar_borrado(pendiente, hoy, ruta):
     movimientos = almacen.obtener_movimientos(ruta=ruta)
-    # por si el ultimo cambio mientras tanto
     if not movimientos or movimientos[-1]["id"] != pendiente["id"]:
         return hacer_respuesta("El último movimiento cambió, así que no borré nada.")
     borrado = almacen.borrar_ultimo(ruta)
@@ -258,7 +240,7 @@ def saludo_ayuda(texto, hoy, ruta, datos=None):
 
 
 def todavia_no(intencion):
-    # estadisticas, graficos y estimaciones llegan en las fases siguientes
+    # estadisticas, graficos y estimaciones no estan implementados
     def manejador(texto, hoy, ruta, datos=None):
         return hacer_respuesta(respuestas.TODAVIA_NO[intencion])
     return manejador
@@ -290,7 +272,7 @@ def ejecutar(intencion, texto, hoy, ruta, datos=None):
 # ---------- lo que el bot estaba esperando ----------
 
 def monto_solo(texto, hoy):
-    # "30", "30 bs", "fueron 30": un mensaje corto que es casi solo un monto
+    # "30", "30 bs", "fueron 30"
     if len(texto.split()) > 3:
         return None
     return interprete.extraer_datos(texto, hoy)["monto"]
@@ -309,7 +291,7 @@ def responder_si_no(si, pendiente, hoy, ruta):
 
 
 def atender_pendiente(texto, pendiente, hoy, ruta):
-    # devuelve la respuesta si el mensaje contesta lo que se esperaba, o None si es un mensaje nuevo
+    # None si es un mensaje nuevo y no la respuesta a lo pendiente
     corto = limpiar(texto)
     if pendiente["tipo"] in ("intencion", "borrar"):
         if corto in SI:
@@ -327,7 +309,7 @@ def atender_pendiente(texto, pendiente, hoy, ruta):
 
 
 def cambiar_categoria_con_boton(valor, ruta):
-    # el valor es "cat:<id del movimiento>:<categoria>"
+    # "cat:<id>:<categoria>"
     partes = valor.split(":", 2)
     if len(partes) != 3 or not partes[1].isdigit() or partes[2] not in categorias.CATEGORIAS:
         return hacer_respuesta(respuestas.NO_DISPONIBLE)
@@ -353,8 +335,7 @@ def responder(texto, pendiente=None, hoy=None, ruta=almacen.RUTA_DATOS, predecir
         if respuesta is not None:
             return respuesta
 
-    # dos montos en un mensaje ("25 en pasajes y 40 en almuerzo"): se avisa antes de clasificar,
-    # porque el modelo puede tomarlo por otra cosa y las reglas solo sacan el primer monto
+    # dos montos en un mensaje: se avisa y no se guarda nada
     if interprete.hay_varios_gastos(texto):
         return hacer_respuesta(respuestas.VARIOS_GASTOS)
 
@@ -366,7 +347,7 @@ def responder(texto, pendiente=None, hoy=None, ruta=almacen.RUTA_DATOS, predecir
     zona = clasificador.zona_de_confianza(confianza)
     if zona == "actuar":
         return ejecutar(intencion, texto, hoy, ruta)
-    # el modelo no esta seguro: si las palabras clave apuntan a una sola intencion, se usa esa
+    # el modelo no esta seguro: se prueba con palabras clave
     tiene_monto = interprete.extraer_datos(texto, hoy)["monto"] is not None
     por_reglas = palabras_clave.intencion_por_reglas(texto, tiene_monto)
     if por_reglas is not None:
@@ -377,7 +358,7 @@ def responder(texto, pendiente=None, hoy=None, ruta=almacen.RUTA_DATOS, predecir
 
 
 def elegir(valor, pendiente=None, hoy=None, ruta=almacen.RUTA_DATOS):
-    # atiende un boton: "si", "no", "cat:<id>:<categoria>", "quitar:<nombre>" o "mas:..." (ver filas anteriores)
+    # botones: "si", "no", "cat:...", "quitar:..." o "mas:..."
     if hoy is None:
         hoy = date.today()
     if valor.startswith("mas:"):

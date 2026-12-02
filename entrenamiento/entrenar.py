@@ -1,12 +1,5 @@
-# Entrena el clasificador de intenciones (textcat de spaCy).
-# Ejecutar desde la carpeta del proyecto:  uv run python -m entrenamiento.entrenar
-#
-# Pasos:
-#   1. Leer las frases de frases.json
-#   2. Separar 3 frases por intencion para evaluar y el resto para entrenar
-#   3. Entrenar: el modelo predice, compara con la etiqueta correcta y ajusta sus pesos
-#   4. Evaluar con las frases que el modelo nunca vio
-#   5. Guardar el modelo en la carpeta modelo_intenciones/
+# Entrena el clasificador de intenciones (textcat de spaCy)
+# uv run python -m entrenamiento.entrenar
 
 import json
 import os
@@ -20,12 +13,11 @@ from pln.clasificador import RUTA_MODELO, preparar_texto
 
 RUTA_FRASES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "frases.json")
 FRASES_EVALUACION = 3   # por intencion
-EPOCAS = 60             # vueltas completas sobre las frases de entrenamiento
-                        # (con 60 la perdida ya casi no baja, se estabiliza)
+EPOCAS = 60             # con 60 la perdida ya casi no baja
 TAMAÑO_LOTE = 8
-SEMILLA = 42            # para que todos obtengan el mismo resultado
+SEMILLA = 42            # para que a todos les salga igual
 
-# Bag of Words con bigramas: el modelo mira que palabras (y pares de palabras) aparecen
+# bolsa de palabras con bigramas
 CONFIG_MODELO = {
     "model": {
         "@architectures": "spacy.TextCatBOW.v3",
@@ -42,7 +34,7 @@ def leer_frases():
 
 
 def separar(frases):
-    # de cada intencion se toman 3 frases al azar para evaluar y el resto para entrenar
+    # 3 frases al azar de cada intencion para evaluar, el resto para entrenar
     aleatorio = random.Random(SEMILLA)
     entrenamiento = []
     evaluacion = []
@@ -100,8 +92,6 @@ def evaluar(nlp, evaluacion, intenciones):
     print(f"\nAccuracy: {aciertos}/{len(evaluacion)} = {aciertos / len(evaluacion):.2%}\n")
     print(f"{'intencion':22} {'precision':>10} {'recall':>8}")
     for intencion in intenciones:
-        # precision: de las que el modelo dijo que eran X, cuantas eran X
-        # recall: de las que eran X, cuantas encontro el modelo
         precision = verdaderos_positivos[intencion] / predichos[intencion] if predichos[intencion] else 0
         recall = verdaderos_positivos[intencion] / reales[intencion] if reales[intencion] else 0
         print(f"{intencion:22} {precision:>10.2f} {recall:>8.2f}")

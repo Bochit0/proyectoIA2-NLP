@@ -56,7 +56,7 @@ Abrir http://127.0.0.1:5000 en el navegador. La conversacion se guarda en memori
 | Borrar | "borra el ultimo" (pregunta antes de borrar) |
 | Ver la ayuda | "ayuda" |
 
-Si el modelo no esta seguro de la intencion, pregunta "quisiste decir...?". Si no reconoce la categoria de un gasto, lo guarda en "otros" y ofrece botones para elegir la correcta. Los graficos, las estadisticas y las estimaciones llegan en las proximas fases.
+Si el modelo no esta seguro de la intencion, pregunta "quisiste decir...?". Si no reconoce la categoria de un gasto, lo guarda en "otros" y ofrece botones para elegir la correcta. Los graficos, las estadisticas y las estimaciones no estan implementados (quedan como posibles mejoras).
 
 ## Pruebas
 

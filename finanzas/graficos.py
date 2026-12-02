@@ -1,1 +1,1 @@
-# Graficos de torta, barras y lineas con matplotlib.
+# Graficos con matplotlib (no implementado, queda como posible mejora)

@@ -1,7 +1,6 @@
 # Pruebas de pln/respuestas.py (los textos que dice el chat)
 # Ejecutar desde la carpeta del proyecto:  python -m pruebas.prueba_respuestas
-#
-# "hoy" se fija en el lunes 30/11/2026 para que las pruebas den siempre lo mismo.
+# "hoy" es el lunes 30/11/2026
 
 import json
 import os
@@ -73,7 +72,7 @@ def prueba_saldo():
 
 
 def prueba_gasto_anotado():
-    # el ejemplo del contexto del proyecto
+    # el ejemplo del enunciado
     assert respuestas.gasto_anotado(movimiento(), 598, HOY, True) == \
         "Anoté Bs 2 en canasta (necesario) para hoy. Te quedan Bs 598."
     # un gasto extra, de ayer
