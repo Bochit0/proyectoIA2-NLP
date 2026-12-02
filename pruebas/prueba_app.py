@@ -44,20 +44,17 @@ def prueba_pagina_inicial():
 def prueba_ejemplos_para_empezar():
     with tempfile.TemporaryDirectory() as carpeta:
         cliente = preparar(carpeta, "saludo_ayuda")
-        # con el chat vacio hay ejemplos: cada uno es un boton que envia ese mensaje
+        # con el chat vacio hay botones de ejemplo
         pagina_html = ver(cliente)
         assert 'class="sugerencias"' in pagina_html
         assert 'name="texto" value="cuánto me queda"' in pagina_html
         assert "<script" not in pagina_html.lower()
 
-        # tocar un ejemplo es lo mismo que escribirlo
         cliente.post("/mensaje", data={"texto": "ayuda"})
         pagina_html = ver(cliente)
         assert respuestas.AYUDA.split("\n")[0] in pagina_html
-        # ya hay conversacion: los ejemplos desaparecen
         assert 'class="sugerencias"' not in pagina_html
 
-        # y al limpiar el chat vuelven
         cliente.post("/limpiar")
         assert 'class="sugerencias"' in ver(cliente)
 
@@ -72,14 +69,13 @@ def prueba_las_rutas_que_cambian_cosas_solo_aceptan_post():
 def prueba_mensaje_registra_un_gasto():
     with tempfile.TemporaryDirectory() as carpeta:
         cliente = preparar(carpeta)
-        # despues de enviar redirige al final de la pagina
         respuesta = cliente.post("/mensaje", data={"texto": "esta mañana gasté 2 bs en pan"})
         assert respuesta.status_code == 302 and respuesta.headers["Location"].endswith("/#final")
 
         pagina_html = ver(cliente)
-        assert "esta mañana gasté 2 bs en pan" in pagina_html          # lo que escribio el usuario
+        assert "esta mañana gasté 2 bs en pan" in pagina_html
         assert "Anoté Bs 2 en canasta (necesario) para hoy." in pagina_html
-        assert 'name="valor" value="cat:1:canasta"' in pagina_html      # botones para cambiar la categoria
+        assert 'name="valor" value="cat:1:canasta"' in pagina_html
 
         guardados = almacen.cargar_datos(pagina.app.config["RUTA_DATOS"])["movimientos"]
         assert [(m["monto"], m["categoria"]) for m in guardados] == [(2, "canasta")]
@@ -91,13 +87,11 @@ def prueba_botones():
         cliente.post("/mensaje", data={"texto": "compre pollo por 30 bs"})
         assert "No reconocí la categoría" in ver(cliente)
 
-        # el usuario toca el boton "canasta"
         cliente.post("/boton", data={"valor": "cat:1:canasta", "texto": "canasta"})
         pagina_html = ver(cliente)
         assert "Listo, ahora ese gasto está en canasta (necesario)." in pagina_html
         guardados = almacen.cargar_datos(pagina.app.config["RUTA_DATOS"])["movimientos"]
         assert (guardados[0]["categoria"], guardados[0]["necesario"]) == ("canasta", True)
-        # el boton aparece como mensaje del usuario y los botones viejos ya no se muestran
         assert '<p>canasta</p>' in pagina_html
         assert 'value="cat:1:canasta"' not in pagina_html
 
@@ -133,7 +127,7 @@ def prueba_tabla_en_la_pagina():
     with tempfile.TemporaryDirectory() as carpeta:
         cliente = preparar(carpeta, "ver_tabla")
         ruta = pagina.app.config["RUTA_DATOS"]
-        # fecha de hoy de verdad, porque la pagina usa la fecha de la computadora
+        # la pagina usa la fecha real
         almacen.agregar_movimiento("gasto", 9, "pasajes", True, date.today().isoformat(), "pague el pasaje", ruta)
 
         cliente.post("/mensaje", data={"texto": "dame los gastos de hoy"})
@@ -154,16 +148,14 @@ def prueba_una_tabla_larga_no_llena_la_pagina():
 
         cliente.post("/mensaje", data={"texto": "dame los gastos de hoy"})
         pagina_html = ver(cliente)
-        # 100 filas y la cabecera, no las 250; y un boton para ver las que faltan
+        # 100 filas y la cabecera, no las 250
         assert pagina_html.count("<tr>") == 101
         assert "Ver 100 anteriores" in pagina_html and "Total gastado: Bs 250." in pagina_html
         assert len(pagina_html) < 40000
 
-        # el boton trae las 100 anteriores como otro globo
         cliente.post("/boton", data={"valor": f"mas:{hoy}:{hoy}:gasto:-:150", "texto": "Ver 100 anteriores"})
         pagina_html = ver(cliente)
         assert "Movimientos del 51 al 150 de 250" in pagina_html
-        # los botones viejos ya no se muestran: solo el del ultimo mensaje
         assert f'value="mas:{hoy}:{hoy}:gasto:-:50"' in pagina_html
         assert f'value="mas:{hoy}:{hoy}:gasto:-:150"' not in pagina_html
 
@@ -171,11 +163,10 @@ def prueba_una_tabla_larga_no_llena_la_pagina():
 def prueba_mensaje_vacio_y_texto_peligroso():
     with tempfile.TemporaryDirectory() as carpeta:
         cliente = preparar(carpeta, "saludo_ayuda")
-        # un mensaje vacio no agrega nada
         cliente.post("/mensaje", data={"texto": "   "})
         assert pagina.mensajes == []
 
-        # lo que escribe el usuario no se interpreta como HTML
+        # no se interpreta como HTML
         cliente.post("/mensaje", data={"texto": "<b>hola</b> <script>alert(1)</script>"})
         pagina_html = ver(cliente)
         assert "&lt;b&gt;hola&lt;/b&gt;" in pagina_html
@@ -203,7 +194,6 @@ def prueba_modelo_sin_entrenar():
 
         clasificador.predecir_intencion = sin_modelo
         cliente.post("/mensaje", data={"texto": "hola"})
-        # la pagina no se cae: le dice al usuario que hacer
         assert "python -m entrenamiento.entrenar" in ver(cliente)
 
 

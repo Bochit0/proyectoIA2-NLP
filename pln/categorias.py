@@ -1,5 +1,4 @@
 # Categorias de gastos y si son necesarias o extra.
-# Se buscan con PhraseMatcher ("papas fritas") y por el lema de cada palabra ("salteñas" -> "salteña")
 
 from spacy.matcher import PhraseMatcher
 
@@ -47,7 +46,7 @@ CATEGORIAS = {
                      "impresion", "impresión", "lapiz", "lápiz", "boligrafo", "bolígrafo",
                      "universidad", "colegio", "material", "mensualidad", "pension", "pensión", "educación"],
     },
-    # no se llama "salidas" porque se confunde con el dinero que sale
+    # no "salidas": se confunde con el dinero que sale
     "diversion": {
         "necesario": False,
         "palabras": ["cine", "fiesta", "cerveza", "trago", "boliche", "discoteca", "karaoke",
@@ -67,7 +66,6 @@ VERBOS_PERDIDA = {"perder", "caer", "robar"}
 PALABRAS_EXTRA = {"gusto", "antojo", "capricho", "extra", "innecesario", "lujo", "darme"}
 PALABRAS_NECESARIO = {"necesario", "necesaria", "necesidad", "obligatorio", "urgente"}
 
-# el nombre de la categoria tambien cuenta como palabra
 for _nombre, _datos in CATEGORIAS.items():
     if _nombre not in _datos["palabras"]:
         _datos["palabras"].append(_nombre)
@@ -89,7 +87,7 @@ def crear_matcher(nlp):
 
 
 def categoria_de_token(token):
-    # prueba con el lema y con el singular ("huevos" -> "huevo")
+    # lema o singular ("huevos" -> "huevo")
     texto = token.lower_
     for opcion in (token.lemma_, texto, texto[:-1], texto[:-2]):
         if opcion in PALABRA_A_CATEGORIA:
@@ -126,7 +124,7 @@ def obtener_categoria(doc, nlp):
 
 
 def es_necesario(doc, categoria):
-    # primero lo que dijo el usuario, si no el valor de la categoria
+    # primero lo que dijo el usuario
     palabras = [token.lower_ for token in doc]
     for i, palabra in enumerate(palabras):
         if palabra in PALABRAS_NECESARIO:

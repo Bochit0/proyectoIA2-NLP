@@ -25,7 +25,6 @@ def prueba_agregar_y_leer():
         m3 = almacen.agregar_movimiento("ingreso", 150, "extra", None, "2026-11-30", "me pagaron 150", ruta)
         assert (m1["id"], m2["id"], m3["id"]) == (1, 2, 3)
 
-        # se guarda la ñ tal cual
         with open(ruta, encoding="utf-8") as archivo:
             assert "mañana" in archivo.read()
 
@@ -59,7 +58,7 @@ def prueba_ingreso_fijo():
     with tempfile.TemporaryDirectory() as carpeta:
         ruta = ruta_temporal(carpeta)
         almacen.definir_ingreso_fijo("mesada", 500, "mensual", "2026-10-01", ruta)
-        # la mesada sube: la anterior se cierra, no se borra
+        # la mesada sube: la anterior se cierra
         almacen.definir_ingreso_fijo("mesada", 600, "mensual", "2026-11-01", ruta)
         almacen.definir_ingreso_fijo("quincena", 200, "quincenal", "2026-11-01", ruta)
 
@@ -74,7 +73,6 @@ def prueba_ingreso_fijo():
         datos = almacen.cargar_datos(ruta)
         assert [i["nombre"] for i in almacen.ingresos_fijos_activos(datos)] == ["quincena"]
 
-        # sin nombre y con un solo activo, se quita ese
         assert almacen.quitar_ingreso_fijo(None, "2026-12-01", ruta)["nombre"] == "quincena"
         assert almacen.quitar_ingreso_fijo("sueldo", "2026-12-01", ruta) is None
 
@@ -99,7 +97,6 @@ def prueba_cambiar_categoria():
 
         guardados = almacen.obtener_movimientos(ruta=ruta)
         assert (guardados[0]["categoria"], guardados[0]["necesario"]) == ("canasta", True)
-        # lo demas del movimiento no cambia, ni el otro movimiento
         assert (guardados[0]["monto"], guardados[0]["texto"]) == (30, "compre pollo")
         assert (guardados[1]["categoria"], guardados[1]["necesario"]) == ("comida", True)
 
@@ -108,12 +105,11 @@ def prueba_cambiar_categoria():
 
 
 def prueba_guardado_a_prueba_de_fallos():
-    # se escribe en un archivo temporal y despues se reemplaza: si falla, datos.json queda como estaba
+    # si falla al guardar, datos.json queda como estaba
     with tempfile.TemporaryDirectory() as carpeta:
         ruta = ruta_temporal(carpeta)
         almacen.agregar_movimiento("gasto", 9, "pasajes", True, "2026-11-28", "pasaje", ruta)
         antes = open(ruta, encoding="utf-8").read()
-        # guardando bien tampoco queda el archivo temporal
         assert os.listdir(carpeta) == ["datos_prueba.json"]
 
         try:
@@ -126,7 +122,7 @@ def prueba_guardado_a_prueba_de_fallos():
 
 
 def prueba_ruta_de_datos():
-    # datos.json queda en la carpeta del proyecto sin importar desde donde se ejecute python
+    # datos.json siempre en la carpeta del proyecto
     assert os.path.isabs(almacen.RUTA_DATOS)
     assert os.path.basename(almacen.RUTA_DATOS) == "datos.json"
     carpeta_del_proyecto = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

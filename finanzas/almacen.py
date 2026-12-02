@@ -1,10 +1,8 @@
 # Lee y guarda los movimientos y los ingresos fijos en datos.json
-# Las fechas se guardan como texto "AAAA-MM-DD"
 
 import json
 import os
 
-# datos.json va en la carpeta del proyecto
 RUTA_DATOS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "datos.json")
 FRECUENCIAS = ["semanal", "quincenal", "mensual"]
 TIPOS = ["gasto", "ingreso"]
@@ -28,7 +26,6 @@ def cargar_datos(ruta=RUTA_DATOS):
         print(f"Aviso: {ruta} estaba dañado, se guardo una copia en {respaldo}")
         return datos_vacios()
 
-    # por si falta alguna lista
     datos.setdefault("ingresos_fijos", [])
     datos.setdefault("movimientos", [])
     return datos
@@ -45,7 +42,7 @@ def nombre_respaldo(ruta):
 
 
 def guardar_datos(datos, ruta=RUTA_DATOS):
-    # se escribe primero en un .tmp para que datos.json no quede a medias si algo falla
+    # primero a un .tmp para no dejar datos.json a medias
     temporal = ruta + ".tmp"
     try:
         with open(temporal, "w", encoding="utf-8") as archivo:
@@ -131,7 +128,7 @@ def definir_ingreso_fijo(nombre, monto, frecuencia, desde, ruta=RUTA_DATOS):
 
     datos = cargar_datos(ruta)
 
-    # si ya habia uno con ese nombre (ej: subio la mesada) se cierra el anterior
+    # si ya habia uno con ese nombre se cierra
     for ingreso in ingresos_fijos_activos(datos):
         if ingreso["nombre"] == nombre:
             ingreso["hasta"] = desde
@@ -150,8 +147,8 @@ def definir_ingreso_fijo(nombre, monto, frecuencia, desde, ruta=RUTA_DATOS):
 
 
 def quitar_ingreso_fijo(nombre, fecha, ruta=RUTA_DATOS):
-    # no se borra, se cierra con "hasta" para que los meses anteriores sigan bien
-    # sin nombre y con un solo ingreso activo, se quita ese
+    # no se borra, se cierra con "hasta"
+    # sin nombre y con uno solo activo, se quita ese
     datos = cargar_datos(ruta)
     activos = ingresos_fijos_activos(datos)
 

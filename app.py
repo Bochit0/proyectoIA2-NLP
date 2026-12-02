@@ -1,5 +1,4 @@
-# Pagina del chat. La logica esta en asistente.py.
-# Sin JavaScript: cada mensaje y cada boton es un formulario.
+# Pagina del chat (la logica esta en asistente.py)
 
 from flask import Flask, redirect, render_template, request, url_for
 
@@ -9,7 +8,6 @@ from finanzas import almacen
 app = Flask(__name__)
 app.config["RUTA_DATOS"] = almacen.RUTA_DATOS
 
-# la conversacion queda en memoria y se borra al reiniciar
 mensajes = []
 # lo que el asistente espera en el siguiente mensaje
 pendiente = None
@@ -50,7 +48,6 @@ def mensaje():
 @app.route("/boton", methods=["POST"])
 def boton():
     valor = request.form.get("valor", "")
-    # el texto del boton se muestra como mensaje del usuario
     mensajes.append({"quien": "usuario", "texto": request.form.get("texto", valor)})
     agregar_respuesta(asistente.elegir(valor, pendiente, ruta=app.config["RUTA_DATOS"]))
     return redirect(url_for("chat") + "#final")

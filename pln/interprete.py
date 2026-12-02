@@ -28,7 +28,7 @@ RAICES_INGRESOS = ("ingres", "entrad")
 
 
 def buscar_numeros(doc):
-    # lista de (inicio, fin, valor) de cada numero de la frase
+    # (inicio, fin, valor) de cada numero
     numeros = []
     i = 0
     while i < len(doc):
@@ -87,7 +87,7 @@ def extraer_monto(doc):
 
 
 def nombre_ingreso_fijo(palabras):
-    # "mi mesada", "la quincena", "mi semana"... devuelve None si no dice el nombre
+    # "mi mesada", "la quincena"; None si no dice el nombre
     for i, palabra in enumerate(palabras):
         if palabra not in NOMBRES_INGRESO_FIJO:
             continue
@@ -127,7 +127,7 @@ def extraer_ingreso_fijo(texto):
     }
 
 
-# dos gastos en un mensaje: "25 en pasajes y 40 en almuerzo", "pan por 5 bs y 12 bs en leche"
+# dos gastos: "25 en pasajes y 40 en almuerzo"
 SEPARADOR = r"(?:\s(?:y|e)\s|,\s*)"
 PATRON_VARIOS_GASTOS = re.compile(
     r"\d+(?:\.\d+)?\s*(?:bs\s*)?(?:en|de|para)\s+\S.*?" + SEPARADOR + r".*?\d+(?:\.\d+)?\s*(?:bs\s*)?(?:en|de|para)\s"
@@ -140,14 +140,13 @@ FECHA_CON_MES = re.compile(r"\d{1,2}\s+de\s+(?:" + "|".join(fechas.MESES) + r")\
 
 
 def hay_varios_gastos(texto):
-    # las reglas solo sacan el primer monto, por eso hay que avisar
     sin_fechas = FECHA_CON_MES.sub(" ", normalizar(texto))
     return PATRON_VARIOS_GASTOS.search(sin_fechas + " ") is not None
 
 
 def extraer_tipo_tabla(doc):
     # "gasto", "ingreso" o None si habla de los dos o de ninguno
-    # solo sirve para ver_tabla: en otras frases da falsos positivos ("ingrese a la universidad")
+    # solo para ver_tabla (en otras frases falla)
     hay_gastos = any(token.lower_.startswith(RAICES_GASTOS) for token in doc)
     hay_ingresos = any(token.lower_.startswith(RAICES_INGRESOS) for token in doc)
     if hay_gastos and not hay_ingresos:

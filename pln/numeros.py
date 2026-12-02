@@ -17,7 +17,7 @@ NUMEROS = {
     "mil": 1000,
 }
 
-# solo para "hace una semana", no como monto ("compre una polera" no es 1 bs)
+# solo para "hace una semana", no como monto
 UNO = {"un": 1, "una": 1}
 
 

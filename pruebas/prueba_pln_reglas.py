@@ -22,7 +22,6 @@ VARIOS_GASTOS = [
     ("gaste 5 bs en pan, 3 bs en leche", True),
     ("me pagaron 100 en efectivo y 50 en transferencia", True),
     ("el 15 de noviembre gaste 20 en pan y el 20 de noviembre 30 en leche", True),
-    # un solo gasto (aunque tenga mas de un numero o mas de una cosa)
     ("gaste 25 en pasajes", False),
     ("compre 2 kilos de arroz por 18", False),
     ("compre 3 panes por 6 bs", False),
@@ -105,18 +104,16 @@ PERIODOS = [
     ("cuánto gasté ayer", "ayer", "2026-11-29", "2026-11-29"),
     ("cuánto gasté el viernes", "el viernes", "2026-11-27", "2026-11-27"),
     ("cuánto dinero me queda", None, None, None),
-    # "en total" es todo lo guardado, desde 1900 hasta hoy
     ("cuánto he gastado en total", "en total", "1900-01-01", "2026-11-30"),
     ("total gastado en pasajes", "en total", "1900-01-01", "2026-11-30"),
     ("cuanto he ingresado hasta ahora", "en total", "1900-01-01", "2026-11-30"),
     ("cuanto gaste siempre en comida", "en total", "1900-01-01", "2026-11-30"),
     ("dame el acumulado", "en total", "1900-01-01", "2026-11-30"),
-    # si dice un periodo se usa ese y no "en total"
     ("cuanto gaste en total esta quincena", "esta quincena", "2026-11-16", "2026-11-30"),
     ("cuanto gaste en total este mes", "este mes", "2026-11-01", "2026-11-30"),
     ("total de gastos del año", "este año", "2026-01-01", "2026-11-30"),
     ("gastos totales de la semana", "esta semana", "2026-11-30", "2026-11-30"),
-    # "total" o "llevo gastado" sin mas no dicen que periodo es: el chat usa este mes
+    # "total" sin periodo: el chat usa este mes
     ("cuanto llevo gastado", None, None, None),
     ("cuánto gasté en comida", None, None, None),
     ("dame el total de comida", None, None, None),
@@ -124,7 +121,7 @@ PERIODOS = [
     ("pague el alquiler de 500 en totalidad", None, None, None),
 ]
 
-# (frase, categoria) -- el usuario dice el nombre de la categoria: "cuanto gaste en diversion"
+# (frase, categoria)
 CATEGORIAS_NOMBRADAS = [
     ("cuanto gaste en canasta este mes", "canasta"),
     ("cuanto gaste en comida este mes", "comida"),
@@ -144,7 +141,7 @@ CATEGORIAS_NOMBRADAS = [
     ("cuanto gaste en diversiones este mes", "diversion"),
     ("total gastado en pasajes", "pasajes"),
     ("gastos de antojos del mes", "antojos"),
-    # "salidas" quiere decir dinero que sale (egresos): no es una categoria, no filtra nada
+    # "salidas" no es una categoria
     ("tabla de entradas y salidas de la semana", None),
     ("salidas y entradas del mes", None),
     ("grafico de ingresos y salidas", None),
@@ -159,13 +156,11 @@ CATEGORIAS_NOMBRADAS = [
     ("tabla de salidas e ingresos", None),
     ("entradas, salidas y saldo", None),
     ("entradas y las salidas", None),
-    # "entradas" de un evento si es de la categoria diversion (por la palabra "cine")
     ("compre entradas para el cine por 40 bs", "diversion"),
 ]
 
-# (frase, tipo de tabla) -- "gasto", "ingreso" o None (los dos, como "balance" o "movimientos")
+# (frase, tipo de tabla)
 TIPOS_DE_TABLA = [
-    # las frases de ver_tabla de entrenamiento/frases.json
     ("muestrame gastos de la semana", "gasto"),
     ("dame gastos de la semana", "gasto"),
     ("dame ingresos de la semana", "ingreso"),
@@ -183,7 +178,6 @@ TIPOS_DE_TABLA = [
     ("dame mis gastos e ingresos de la quincena", None),
     ("tabla de gastos del mes pasado", "gasto"),
     ("muestrame mis movimientos de hoy", None),
-    # con tildes y otras palabras para lo mismo
     ("ver todo el dinero que gasté este año", "gasto"),
     ("enséñame mis gastos de ayer", "gasto"),
     ("lista de egresos de la semana", "gasto"),
@@ -254,7 +248,6 @@ def probar_varios_gastos():
             errores += 1
             print(f"FALLA: {frase}\n   esperado {esperado}\n   obtenido {not esperado}")
 
-    # ninguna de las frases de entrenamiento se toma como "varios gastos"
     ruta = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "entrenamiento", "frases.json")
     with open(ruta, encoding="utf-8") as archivo:
         for frases in json.load(archivo).values():

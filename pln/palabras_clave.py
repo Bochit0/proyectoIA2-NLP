@@ -1,9 +1,7 @@
 # Respaldo por palabras clave cuando el modelo no esta seguro (menos de 0.5).
-# Solo devuelve una intencion si todas las pistas apuntan a la misma.
 
 from pln.texto import normalizar, quitar_tildes
 
-# palabras, raices y frases de cada intencion
 REGLAS = {
     "saludo_ayuda": {
         "palabras": {"hola", "ola", "buenas", "buenos", "ayuda"},
@@ -29,7 +27,7 @@ REGLAS = {
     },
 }
 
-# estimar solo si no hay monto: "voy a gastar 30 en el cine" es un gasto en futuro
+# estimar solo si no hay monto
 ESTIMAR = {
     "palabras": {"gastare", "gastaremos", "necesitare"},
     "raices": ("estim", "predic", "predec", "pronostic"),
@@ -40,7 +38,7 @@ ESTIMAR = {
 PEDIR = {"dame", "muestrame", "mostrame", "ver", "quiero"}
 COSAS_DE_TABLA = {"gastos", "ingresos", "egresos", "entradas", "salidas"}
 
-# un monto con uno de estos verbos es un gasto (en futuro el asistente no lo anota)
+# un monto con uno de estos verbos es un gasto
 VERBOS_GASTO = {"gaste", "gasto", "gastamos", "pague", "pago", "pagamos", "compre", "compro",
                 "compramos", "costo", "costaron",
                 "gastar", "pagar", "comprar", "gastare", "pagare", "comprare"}
@@ -48,7 +46,6 @@ FRASES_GASTO = ["se me fue", "se me fueron"]
 
 
 def preparar(texto):
-    # (palabras, texto con espacios alrededor para buscar frases)
     limpio = quitar_tildes(normalizar(texto))
     palabras = [palabra.strip("¿?¡!.,;:") for palabra in limpio.split()]
     palabras = [palabra for palabra in palabras if palabra]

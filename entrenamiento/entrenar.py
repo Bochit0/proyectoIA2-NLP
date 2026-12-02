@@ -12,16 +12,16 @@ from spacy.util import fix_random_seed, minibatch
 from pln.clasificador import RUTA_MODELO, preparar_texto
 
 RUTA_FRASES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "frases.json")
-FRASES_EVALUACION = 3   # por intencion
-EPOCAS = 60             # con 60 la perdida ya casi no baja
+FRASES_EVALUACION = 3
+EPOCAS = 60
 TAMAÑO_LOTE = 8
-SEMILLA = 42            # para que a todos les salga igual
+SEMILLA = 42
 
 # bolsa de palabras con bigramas
 CONFIG_MODELO = {
     "model": {
         "@architectures": "spacy.TextCatBOW.v3",
-        "exclusive_classes": True,   # cada frase tiene una sola intencion
+        "exclusive_classes": True,
         "ngram_size": 2,
         "no_output_layer": False,
     }
@@ -34,7 +34,6 @@ def leer_frases():
 
 
 def separar(frases):
-    # 3 frases al azar de cada intencion para evaluar, el resto para entrenar
     aleatorio = random.Random(SEMILLA)
     entrenamiento = []
     evaluacion = []
@@ -73,7 +72,6 @@ def entrenar(nlp, ejemplos):
 def evaluar(nlp, evaluacion, intenciones):
     aciertos = 0
     errores = []
-    # para precision y recall por intencion
     verdaderos_positivos = {i: 0 for i in intenciones}
     predichos = {i: 0 for i in intenciones}
     reales = {i: 0 for i in intenciones}

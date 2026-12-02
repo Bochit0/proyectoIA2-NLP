@@ -11,7 +11,7 @@ def normalizar(texto):
     texto = re.sub(r"(\d),(\d{1,2})\b", r"\1.\2", texto)
     # "9bs" -> "9 bs"
     texto = re.sub(r"(\d)([a-zñáéíóú])", r"\1 \2", texto)
-    # todas las formas de decir bolivianos -> "bs"
+    # bolivianos, pesos, bob -> "bs"
     texto = re.sub(r"\bbs\.", "bs", texto)
     texto = re.sub(r"\b(bolivianos|boliviano|pesos|peso|bob)\b", "bs", texto)
     texto = re.sub(r"\s+", " ", texto)
