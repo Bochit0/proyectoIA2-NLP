@@ -9,7 +9,7 @@ from pln.texto import normalizar, quitar_tildes
 CARPETA_PROYECTO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RUTA_MODELO = os.path.join(CARPETA_PROYECTO, "modelo_intenciones")
 
-# 0.5 o mas: actua / de 0.3 a 0.5: pregunta "quisiste decir...?" / menos de 0.3: ayuda
+# 0.5 o mas: actua / 0.3 a 0.5: pregunta / menos: no entendio
 UMBRAL_CONFIANZA = 0.5
 UMBRAL_CONFIRMAR = 0.3
 

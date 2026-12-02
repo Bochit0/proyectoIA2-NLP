@@ -19,7 +19,7 @@ def ruta_temporal(carpeta):
 
 
 def predictor(intencion, confianza=0.9):
-    # clasificador de mentira: siempre dice la misma intencion con la misma confianza
+    # siempre dice la misma intencion y confianza
     return lambda texto: (intencion, confianza)
 
 
@@ -60,7 +60,6 @@ def muchos_gastos(ruta, *grupos):
 
 
 def textos_de(respuesta):
-    # la columna "Detalle" de la tabla
     return [fila[4] for fila in respuesta["tabla"]["filas"]]
 
 
@@ -90,15 +89,12 @@ def prueba_gasto_categoria_desconocida_y_cambio():
         assert "No reconocí la categoría" in r["texto"] and r["texto"].endswith("Te quedan Bs 570.")
         assert (movimientos(ruta)[0]["categoria"], movimientos(ruta)[0]["necesario"]) == ("otros", False)
 
-        # el usuario elige la categoria con un boton
         r = asistente.elegir("cat:1:canasta", None, HOY, ruta)
         assert r["texto"] == "Listo, ahora ese gasto está en canasta (necesario)."
         assert (movimientos(ruta)[0]["categoria"], movimientos(ruta)[0]["necesario"]) == ("canasta", True)
 
-        # botones que no sirven
         for valor in ["cat:99:canasta", "cat:1:inventada", "cat:x:comida", "cat:1", "algo raro", "", "quitar:fantasma", "si", "no"]:
             assert asistente.elegir(valor, None, HOY, ruta)["texto"] == respuestas.NO_DISPONIBLE, valor
-        # no cambio nada
         assert movimientos(ruta)[0]["categoria"] == "canasta"
 
 
@@ -110,18 +106,15 @@ def prueba_gasto_sin_monto():
         assert r["pendiente"]["tipo"] == "monto" and r["pendiente"]["intencion"] == "registrar_gasto"
         assert movimientos(ruta) == []
 
-        # el usuario contesta solo con el numero
         r2 = asistente.responder("15", r["pendiente"], HOY, ruta, predictor_que_no_debe_usarse)
         assert r2["pendiente"] is None
         assert r2["texto"].startswith("Anoté Bs 15 en canasta (necesario) para hoy.")
         assert (movimientos(ruta)[0]["monto"], movimientos(ruta)[0]["texto"]) == (15, "compre pan")
 
-        # tambien sirve "fueron 30 bs"
         r = decir("compre pan", "registrar_gasto", ruta)
         asistente.responder("fueron 30 bs", r["pendiente"], HOY, ruta, predictor_que_no_debe_usarse)
         assert movimientos(ruta)[1]["monto"] == 30
 
-        # o lo cancela
         r = decir("compre pan", "registrar_gasto", ruta)
         r2 = asistente.responder("cancelar", r["pendiente"], HOY, ruta, predictor_que_no_debe_usarse)
         assert r2["texto"] == respuestas.CANCELADO and r2["pendiente"] is None
@@ -133,7 +126,7 @@ def prueba_mensaje_nuevo_descarta_lo_pendiente():
         ruta = ruta_temporal(carpeta)
         r = decir("compre pan", "registrar_gasto", ruta)
         assert r["pendiente"] is not None
-        # en vez de contestar escribe otra cosa: es un mensaje nuevo
+        # otro mensaje en vez de contestar
         r2 = decir("me pagaron 100 bs por una venta", "registrar_ingreso", ruta, pendiente=r["pendiente"])
         assert r2["pendiente"] is None and r2["texto"].startswith("Anoté un ingreso de Bs 100")
         assert [m["tipo"] for m in movimientos(ruta)] == ["ingreso"]
@@ -158,7 +151,7 @@ def prueba_varios_gastos_en_un_mensaje():
 
 
 def prueba_gasto_futuro():
-    # solo se anota lo que ya paso: un gasto en futuro no se guarda (con fecha o sin fecha)
+    # un gasto en futuro no se guarda
     with tempfile.TemporaryDirectory() as carpeta:
         ruta = ruta_temporal(carpeta)
         almacen.definir_ingreso_fijo("mesada", 600, "mensual", "2026-11-01", ruta)
@@ -166,18 +159,17 @@ def prueba_gasto_futuro():
                       "el próximo lunes voy a pagar 100 de internet", "pasado mañana pago 60 bs de agua"]:
             r = decir(frase, "registrar_gasto", ruta)
             assert r["texto"] == respuestas.GASTO_FUTURO and r["pendiente"] is None, frase
-        # sin monto tambien: no pregunta cuanto fue, porque todavia no paso
+        # sin monto tampoco pregunta
         assert decir("voy a gastar en el cine", "registrar_gasto", ruta)["texto"] == respuestas.GASTO_FUTURO
         assert movimientos(ruta) == []
         assert asistente.calculos.saldo(HOY, ruta) == 600
 
-        # si el bot pregunta "quisiste decir anotar un gasto?" y le dicen que si, tampoco se guarda
+        # ni aunque responda "si" a quisiste decir
         r = decir("mañana pagaré 20 bs de luz", "registrar_gasto", ruta, confianza=0.4)
         if r["pendiente"] is not None:
             r = asistente.elegir("si", r["pendiente"], HOY, ruta)
         assert r["texto"] == respuestas.GASTO_FUTURO and movimientos(ruta) == []
 
-        # lo que ya paso si se anota
         assert decir("ayer pagué 20 bs de luz", "registrar_gasto", ruta)["texto"].startswith("Anoté Bs 20")
         assert len(movimientos(ruta)) == 1
 
@@ -216,11 +208,9 @@ def prueba_ingreso_fijo():
         assert (mesada["nombre"], mesada["monto"], mesada["frecuencia"], mesada["desde"], mesada["hasta"]) == \
             ("mesada", 600, "mensual", "2026-11-30", None)
 
-        # sin nombre
         decir("gano 2500 al mes", "ingreso_fijo", ruta)
         assert almacen.cargar_datos(ruta)["ingresos_fijos"][1]["nombre"] == "ingreso fijo"
 
-        # quincena y semana
         r = decir("mi quincena es 300 pesos", "ingreso_fijo", ruta)
         assert "dos veces al mes" in r["texto"] and "El próximo cobro es 15/12." in r["texto"]
         r = decir("mi semana es de 100 bs", "ingreso_fijo", ruta)
@@ -239,18 +229,17 @@ def prueba_ingreso_fijo_repetido():
     with tempfile.TemporaryDirectory() as carpeta:
         ruta = ruta_temporal(carpeta)
         decir("mi mesada es 600 al mes", "ingreso_fijo", ruta)
-        # decir lo mismo otra vez no cambia nada (si no, cobraria otra vez hoy)
+        # lo mismo otra vez no cambia nada
         r = decir("mi mesada es 600 al mes", "ingreso_fijo", ruta)
         assert r["texto"] == "Ya tengo tu mesada de Bs 600 cada mes, así que no cambié nada."
         assert len(almacen.cargar_datos(ruta)["ingresos_fijos"]) == 1
         assert asistente.calculos.saldo(HOY, ruta) == 600
 
-        # con otro monto si es un ingreso nuevo: el anterior se cierra
+        # con otro monto se cierra el anterior
         decir("mi mesada es 700 al mes", "ingreso_fijo", ruta)
         fijos = almacen.cargar_datos(ruta)["ingresos_fijos"]
         assert [(f["monto"], f["hasta"]) for f in fijos] == [(600, "2026-11-30"), (700, None)]
 
-        # lo mismo con otro nombre u otra frecuencia
         decir("mi sueldo es 700 al mes", "ingreso_fijo", ruta)
         decir("mi mesada es 700 cada semana", "ingreso_fijo", ruta)
         assert len(almacen.cargar_datos(ruta)["ingresos_fijos"]) == 4
@@ -259,7 +248,6 @@ def prueba_ingreso_fijo_repetido():
 def prueba_quitar_ingreso_fijo():
     with tempfile.TemporaryDirectory() as carpeta:
         ruta = ruta_temporal(carpeta)
-        # no hay ninguno
         assert decir("ya no tengo mesada", "quitar_ingreso_fijo", ruta)["texto"] == respuestas.SIN_INGRESOS_FIJOS
 
         almacen.definir_ingreso_fijo("mesada", 600, "mensual", "2026-11-01", ruta)
@@ -269,7 +257,7 @@ def prueba_quitar_ingreso_fijo():
 
     with tempfile.TemporaryDirectory() as carpeta:
         ruta = ruta_temporal(carpeta)
-        # hoy era dia de cobro (empezo el 30 de octubre): ese cobro ya no cuenta
+        # hoy era dia de cobro: ya no cuenta
         almacen.definir_ingreso_fijo("mesada", 600, "mensual", "2026-10-30", ruta)
         r = decir("ya no tengo mesada", "quitar_ingreso_fijo", ruta)
         assert "ese cobro de hoy ya no cuenta" in r["texto"]
@@ -277,18 +265,16 @@ def prueba_quitar_ingreso_fijo():
     with tempfile.TemporaryDirectory() as carpeta:
         ruta = ruta_temporal(carpeta)
         almacen.definir_ingreso_fijo("mesada", 600, "mensual", "2026-11-01", ruta)
-        # con un solo ingreso activo y sin nombre se quita ese
         r = decir("ya no tengo ingreso fijo", "quitar_ingreso_fijo", ruta)
         assert r["texto"] == "Listo, ya no cuento tu mesada desde hoy."
 
     with tempfile.TemporaryDirectory() as carpeta:
         ruta = ruta_temporal(carpeta)
         almacen.definir_ingreso_fijo("mesada", 600, "mensual", "2026-11-01", ruta)
-        # un nombre que no existe
         r = decir("ya no tengo sueldo", "quitar_ingreso_fijo", ruta)
         assert "No encontré un ingreso fijo llamado «sueldo»" in r["texto"] and "mesada" in r["texto"]
 
-        # varios y sin nombre: se pregunta cual con botones
+        # varios y sin nombre: pregunta cual
         almacen.definir_ingreso_fijo("sueldo", 3000, "mensual", "2026-11-01", ruta)
         r = decir("quita mi ingreso fijo", "quitar_ingreso_fijo", ruta)
         assert r["texto"] == "Tienes varios ingresos fijos (mesada, sueldo). ¿Cuál quito?"
@@ -326,9 +312,8 @@ def prueba_consultar_saldo():
 
         assert pregunta("cuanto me queda") == "Te quedan Bs 594."
         assert pregunta("cuanto me queda en total") == "Te quedan Bs 594."
-        # "hoy" no cambia el saldo: se quiere el de siempre y no solo lo de hoy (que seria 150)
+        # "hoy" da el saldo de siempre
         assert pregunta("despues de los gastos de hoy cuanto me queda") == "Te quedan Bs 594."
-        # un periodo de varios dias si da el balance de ese periodo
         assert pregunta("cuanto me sobra este mes") == \
             "Balance este mes: entraron Bs 750 y salieron Bs 56, así que te sobran Bs 694."
 
@@ -351,7 +336,6 @@ def prueba_ver_tabla():
             ["ayer", "gasto", "canasta", "Bs 2", "esta mañana gaste 2 bs en pan"],
             ["ayer", "gasto", "suscripciones", "Bs 45", "pague 45 bs de netflix"]]
 
-        # los ingresos fijos salen como filas de ingreso
         r = decir("dame los ingresos del mes", "ver_tabla", ruta)
         assert r["texto"] == "Ingresos de este mes: 2 movimientos. Total ingresado: Bs 750."
         assert r["tabla"]["filas"] == [
@@ -366,19 +350,17 @@ def prueba_ver_tabla():
         assert r["texto"] == "Gastos de octubre: 1 movimiento. Total gastado: Bs 100."
         assert r["tabla"]["filas"] == [["10/10", "gasto", "comida", "Bs 100", "gasto viejo"]]
 
-        # sin resultados no hay tabla
         r = decir("dame los gastos de comida del mes", "ver_tabla", ruta)
         assert r["texto"] == "Gastos de comida de este mes: no encontré movimientos." and r["tabla"] is None
 
 
 def prueba_tabla_larga_se_muestra_por_partes():
-    # un año de gastos no puede ir entero en un solo globo
     assert asistente.MAX_FILAS_TABLA == 100
     with tempfile.TemporaryDirectory() as carpeta:
         ruta = ruta_temporal(carpeta)
         muchos_gastos(ruta, ("comida", 250))
 
-        # primero las 100 mas recientes; los totales cuentan las 250
+        # las 100 mas recientes; los totales cuentan las 250
         r = decir("dame los gastos del mes", "ver_tabla", ruta)
         assert len(r["tabla"]["filas"]) == 100
         assert textos_de(r)[0] == "gasto 151" and textos_de(r)[-1] == "gasto 250"
@@ -386,7 +368,6 @@ def prueba_tabla_larga_se_muestra_por_partes():
                               "Te muestro los 100 más recientes.")
         assert r["botones"] == [{"texto": "Ver 100 anteriores", "valor": "mas:2026-11-01:2026-11-30:gasto:-:150"}]
 
-        # el boton muestra las 100 anteriores, y asi hasta llegar al principio
         r2 = asistente.elegir(r["botones"][0]["valor"], None, HOY, ruta)
         assert r2["texto"] == "Movimientos del 51 al 150 de 250, de los más antiguos a los más recientes."
         assert textos_de(r2)[0] == "gasto 51" and textos_de(r2)[-1] == "gasto 150" and len(textos_de(r2)) == 100
@@ -396,10 +377,10 @@ def prueba_tabla_larga_se_muestra_por_partes():
         assert r3["texto"] == "Movimientos del 1 al 50 de 250, de los más antiguos a los más recientes."
         assert textos_de(r3)[0] == "gasto 1" and textos_de(r3)[-1] == "gasto 50"
         assert r3["botones"] is None
-        # entre las tres partes estan todas las filas, sin repetir ni saltarse ninguna
+        # sin repetir ni saltarse filas
         assert textos_de(r3) + textos_de(r2) + textos_de(r) == [f"gasto {i}" for i in range(1, 251)]
 
-    # justo en el limite no hace falta ningun boton; con una fila de mas, si
+    # justo en el limite no hay boton
     with tempfile.TemporaryDirectory() as carpeta:
         ruta = ruta_temporal(carpeta)
         muchos_gastos(ruta, ("comida", 100))
@@ -422,7 +403,6 @@ def prueba_tabla_larga_con_categoria():
         assert len(r["tabla"]["filas"]) == 100
         assert {fila[2] for fila in r["tabla"]["filas"]} == {"comida"}
         assert r["texto"].startswith("Gastos de comida de este mes: 150 movimientos. Total gastado: Bs 150.")
-        # el boton se acuerda de la categoria
         assert r["botones"][0]["valor"] == "mas:2026-11-01:2026-11-30:gasto:comida:50"
         r2 = asistente.elegir(r["botones"][0]["valor"], None, HOY, ruta)
         assert textos_de(r2) == [f"gasto {i}" for i in range(1, 51)]
@@ -444,7 +424,6 @@ def prueba_totales_de_una_tabla_larga_cuentan_todo():
         assert len(r["tabla"]["filas"]) == 100
         assert r["texto"] == ("Movimientos de este mes: 240 movimientos. Entraron Bs 240 y salieron Bs 120. "
                               "Te muestro los 100 más recientes.")
-        # lo mismo si solo pide los ingresos
         r = decir("dame los ingresos del mes", "ver_tabla", ruta)
         assert r["texto"] == ("Ingresos de este mes: 120 movimientos. Total ingresado: Bs 240. "
                               "Te muestro los 100 más recientes.")
@@ -458,7 +437,6 @@ def prueba_botones_de_tabla_que_no_sirven():
                       "mas:2026-13-01:2026-11-30:gasto:-:5", "mas:2026-11-01:2026-11-30:gasto:-:0",
                       "mas:2026-11-01:2026-11-30:gasto:-:-5", "mas:2026-11-01:2026-11-30:gasto:-:"]:
             assert asistente.elegir(valor, None, HOY, ruta)["texto"] == respuestas.NO_DISPONIBLE, valor
-        # si piden mas filas de las que hay, se muestra lo que hay
         r = asistente.elegir("mas:2026-11-01:2026-11-30:gasto:-:999", None, HOY, ruta)
         assert len(r["tabla"]["filas"]) == 100 and r["texto"].startswith("Movimientos del 51 al 150 de 150")
 
@@ -473,7 +451,7 @@ def prueba_borrar_ultimo():
         assert r["texto"] == "¿Borro el último movimiento? Fue un gasto de Bs 100 en comida (10/10)."
         assert [b["valor"] for b in r["botones"]] == ["si", "no"]
         assert r["pendiente"] == {"tipo": "borrar", "id": 5}
-        assert len(movimientos(ruta)) == 5          # todavia no borro nada
+        assert len(movimientos(ruta)) == 5
 
         # "no" con el boton
         r2 = asistente.elegir("no", r["pendiente"], HOY, ruta)
@@ -492,7 +470,7 @@ def prueba_borrar_ultimo():
         ruta = ruta_temporal(carpeta)
         datos_de_ejemplo(ruta)
         r = decir("borra el ultimo", "borrar_ultimo", ruta)
-        # mientras tanto se anota otro gasto: ya no es el mismo ultimo
+        # se anota otro gasto: ya no es el mismo ultimo
         almacen.agregar_movimiento("gasto", 5, "comida", True, "2026-11-30", "otro", ruta)
         r2 = asistente.elegir("si", r["pendiente"], HOY, ruta)
         assert r2["texto"] == "El último movimiento cambió, así que no borré nada."
@@ -510,28 +488,23 @@ def prueba_zonas_de_confianza():
     # "pan 2 bs" no tiene palabras clave, asi se ve lo que hace cada zona de confianza
     with tempfile.TemporaryDirectory() as carpeta:
         ruta = ruta_temporal(carpeta)
-        # no esta seguro: pregunta y todavia no guarda
         r = decir("pan 2 bs", "registrar_gasto", ruta, confianza=0.4)
         assert r["texto"] == "No estoy seguro de haberte entendido. ¿Quisiste decir «anotar un gasto»?"
         assert [b["valor"] for b in r["botones"]] == ["si", "no"]
         assert r["pendiente"] == {"tipo": "intencion", "intencion": "registrar_gasto", "texto": "pan 2 bs"}
         assert movimientos(ruta) == []
 
-        # "si" con el boton hace lo que se pidio
         r2 = asistente.elegir("si", r["pendiente"], HOY, ruta)
         assert r2["texto"].startswith("Anoté Bs 2 en canasta") and len(movimientos(ruta)) == 1
-        # "si" escrito tambien
         asistente.responder("si", r["pendiente"], HOY, ruta, predictor_que_no_debe_usarse)
         assert len(movimientos(ruta)) == 2
-        # "no" no hace nada
         r2 = asistente.elegir("no", r["pendiente"], HOY, ruta)
         assert r2["texto"] == respuestas.CANCELADO and len(movimientos(ruta)) == 2
 
-        # muy poco seguro: muestra que no entendio
         r = decir("pan 2 bs", "registrar_gasto", ruta, confianza=0.1)
         assert r["texto"] == respuestas.NO_ENTENDI and r["pendiente"] is None and len(movimientos(ruta)) == 2
 
-        # los bordes: 0.5 actua y 0.3 pregunta
+        # bordes: 0.5 actua y 0.3 pregunta
         assert decir("pan 2 bs", "registrar_gasto", ruta, confianza=0.5)["texto"].startswith("Anoté")
         assert decir("pan 2 bs", "registrar_gasto", ruta, confianza=0.3)["pendiente"]["tipo"] == "intencion"
         assert decir("pan 2 bs", "registrar_gasto", ruta, confianza=0.29)["texto"] == respuestas.NO_ENTENDI
@@ -542,29 +515,23 @@ def prueba_respaldo_por_palabras_clave():
     with tempfile.TemporaryDirectory() as carpeta:
         ruta = ruta_temporal(carpeta)
         datos_de_ejemplo(ruta)
-        # el modelo duda (0.49) entre otras cosas, pero "dame" + "gastos" es una tabla
         r = decir("dame mis gastos de la semana", "consultar_total", ruta, confianza=0.49)
         assert r["texto"].startswith("Gastos de esta semana") and r["pendiente"] is None
         r = decir("dame mis gastos del mes", "consultar_total", ruta, confianza=0.49)
         assert r["tabla"] is not None and r["pendiente"] is None
-        # "grafica" es grafico aunque el modelo diga consultar_total
         assert decir("grafica mis gastos del año", "consultar_total", ruta, confianza=0.49)["texto"] == \
             respuestas.TODAVIA_NO["grafico"]
-        # "buenos dias" con muy poca confianza: igual es un saludo
         assert decir("buenos dias", "saludo_ayuda", ruta, confianza=0.13)["texto"] == respuestas.AYUDA
-        # monto + "compre": se anota directo, sin preguntar
         r = decir("compré 2 kilos de papa por 10 bs", "registrar_gasto", ruta, confianza=0.48)
         assert r["texto"].startswith("Anoté Bs 10 en canasta") and r["pendiente"] is None
-        # "cual es mi saldo" con poca confianza
         assert decir("cual es mi saldo", "estadisticas", ruta, confianza=0.2)["texto"].startswith("Te quedan")
-        # un gasto en futuro que llega por las reglas tampoco se guarda
         antes = len(movimientos(ruta))
         assert decir("voy a gastar 30 en el cine", "estimar", ruta, confianza=0.3)["texto"] == respuestas.GASTO_FUTURO
         assert len(movimientos(ruta)) == antes
 
-        # con confianza alta manda el modelo, aunque haya palabras clave de otra intencion
+        # con confianza alta manda el modelo
         assert decir("hola, dame la tabla", "saludo_ayuda", ruta, confianza=0.9)["texto"] == respuestas.AYUDA
-        # si las palabras clave apuntan a dos intenciones, no se adivina: pregunta como antes
+        # dos intenciones: pregunta
         r = decir("hola, dame la tabla", "saludo_ayuda", ruta, confianza=0.4)
         assert r["pendiente"]["tipo"] == "intencion"
 
@@ -582,12 +549,10 @@ def prueba_palabras_clave():
     assert regla("cuánto gastaré mañana", False) == "estimar"
     assert regla("compré pan por 5 bs", True) == "registrar_gasto"
     assert regla("se me fue 20 pesos en salteñas", True) == "registrar_gasto"
-    # sin monto, "compre pan" no alcanza para decir que es un gasto
     assert regla("compre pan", False) is None
-    # nada claro o dos intenciones a la vez: None
     assert regla("pan 2 bs", True) is None
     assert regla("hola, dame la tabla", False) is None
-    # con monto es un gasto (en futuro), sin monto es una estimacion
+    # con monto es gasto, sin monto estimacion
     assert regla("voy a gastar 30 en el cine", True) == "registrar_gasto"
     assert regla("cuanto voy a gastar el lunes", False) == "estimar"
 
@@ -607,12 +572,11 @@ def prueba_ayuda_y_funciones_que_faltan():
         assert decir("hola", "saludo_ayuda", ruta)["texto"] == respuestas.AYUDA
         for intencion in ("estadisticas", "grafico", "estimar"):
             assert decir("lo que sea", intencion, ruta)["texto"] == respuestas.TODAVIA_NO[intencion]
-        # un mensaje vacio
         assert asistente.responder("   ", None, HOY, ruta, predictor("registrar_gasto"))["texto"] == respuestas.NO_ENTENDI
 
 
 def prueba_todas_las_intenciones_estan_cubiertas():
-    # si se agrega una intencion nueva a frases.json, el asistente tiene que saber que hacer con ella
+    # cada intencion de frases.json tiene manejador
     ruta = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "entrenamiento", "frases.json")
     with open(ruta, encoding="utf-8") as archivo:
         intenciones = set(json.load(archivo))

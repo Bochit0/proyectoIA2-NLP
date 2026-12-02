@@ -75,10 +75,8 @@ def prueba_gasto_anotado():
     # el ejemplo del enunciado
     assert respuestas.gasto_anotado(movimiento(), 598, HOY, True) == \
         "Anoté Bs 2 en canasta (necesario) para hoy. Te quedan Bs 598."
-    # un gasto extra, de ayer
     texto = respuestas.gasto_anotado(movimiento(45, "suscripciones", False, "2026-11-29"), 500, HOY, True)
     assert texto == "Anoté Bs 45 en suscripciones (extra) de ayer. Te quedan Bs 500."
-    # no se reconocio la categoria
     texto = respuestas.gasto_anotado(movimiento(30, "otros", False), 568, HOY, False)
     assert "No reconocí la categoría" in texto and texto.endswith("Te quedan Bs 568.")
 
@@ -146,7 +144,7 @@ def prueba_confirmacion():
 
 
 def prueba_todas_las_intenciones_tienen_texto():
-    # si se agrega una intencion nueva a frases.json, hay que escribir como se le pregunta al usuario
+    # cada intencion necesita su texto
     ruta = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "entrenamiento", "frases.json")
     with open(ruta, encoding="utf-8") as archivo:
         intenciones = set(json.load(archivo))
@@ -159,7 +157,6 @@ def prueba_los_textos_fijos_no_estan_vacios():
                   respuestas.NO_DISPONIBLE, respuestas.CANCELADO, respuestas.PEDIR_MONTO,
                   respuestas.NADA_PARA_BORRAR, respuestas.SIN_INGRESOS_FIJOS):
         assert len(texto) > 10
-    # la ayuda tiene que decir como entrenar el modelo cuando falta
     assert "python -m entrenamiento.entrenar" in respuestas.SIN_MODELO
 
 

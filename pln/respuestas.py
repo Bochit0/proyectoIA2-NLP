@@ -1,4 +1,4 @@
-# Textos de las respuestas del chat (plantillas). Aqui no se lee ni se guarda nada.
+# Textos de las respuestas del chat (plantillas)
 
 from datetime import date
 
@@ -34,7 +34,6 @@ CANCELADO = "Está bien, no hice nada. Dime de otra forma lo que necesitas o esc
 
 PEDIR_MONTO = "¿Cuánto fue? Escríbeme solo el monto, por ejemplo 25."
 
-# solo se anota lo que ya paso
 GASTO_FUTURO = "Eso todavía no pasó, así que no lo anoté. Cuando lo gastes, avísame y lo anoto."
 INGRESO_FUTURO = "Eso todavía no lo cobraste, así que no lo anoté. Cuando lo cobres, avísame y lo anoto."
 
@@ -58,7 +57,6 @@ DESCRIPCION_INTENCION = {
     "saludo_ayuda": "ver la ayuda",
 }
 
-# opciones que no estan implementadas
 TODAVIA_NO = {
     "estadisticas": "Las estadísticas todavía no están listas.",
     "grafico": "Los gráficos todavía no están listos.",
@@ -67,7 +65,7 @@ TODAVIA_NO = {
 
 
 def bs(monto):
-    # 598 -> "Bs 598"   2.5 -> "Bs 2,50"   1500 -> "Bs 1.500"   -20 -> "Bs -20"
+    # 2.5 -> "Bs 2,50", 1500 -> "Bs 1.500"
     if monto == int(monto):
         numero = f"{int(monto):,}".replace(",", ".")
     else:
@@ -76,7 +74,7 @@ def bs(monto):
 
 
 def fecha_corta(fecha, hoy):
-    # "hoy", "ayer", "mañana" o "29/11" (con el año si no es este año)
+    # "hoy", "ayer" o "29/11"
     dia = date.fromisoformat(fecha)
     diferencia = (dia - hoy).days
     if diferencia == 0:
@@ -211,7 +209,6 @@ def titulo_tabla(tipo, categoria, nombre_periodo):
 
 
 def armar_tabla(filas, hoy):
-    # todo como texto, listo para la pagina
     return {
         "columnas": ["Fecha", "Tipo", "Categoría", "Monto", "Detalle"],
         "filas": [[fecha_corta(f["fecha"], hoy), f["tipo"], f["categoria"], bs(f["monto"]), f["texto"]]
