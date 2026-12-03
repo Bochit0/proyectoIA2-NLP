@@ -9,7 +9,7 @@ Aplicacion web para llevar el control de gastos e ingresos chateando en lenguaje
 - "cuanto me queda?"
 - "dame los gastos de la semana"
 
-Usa **spaCy** para procesar el texto, **Flask** para la pagina web y **matplotlib** para los graficos. Los datos se guardan en un archivo `datos.json`.
+Usa **spaCy** para procesar el texto, **text2num** para los numeros escritos con palabras ("ciento veinte" -> 120), **python-dateutil** para las cuentas con meses y dias de la semana y **Flask** para la pagina web. **matplotlib** queda instalado para los graficos, que todavia no estan implementados. Los datos se guardan en un archivo `datos.json`.
 
 ## Instalacion
 
@@ -58,21 +58,6 @@ Abrir http://127.0.0.1:5000 en el navegador. La conversacion se guarda en memori
 
 Si el modelo no esta seguro de la intencion, pregunta "quisiste decir...?". Si no reconoce la categoria de un gasto, lo guarda en "otros" y ofrece botones para elegir la correcta. Los graficos, las estadisticas y las estimaciones no estan implementados (quedan como posibles mejoras).
 
-## Pruebas
-
-Desde la carpeta del proyecto:
-
-```bash
-uv run python -m pruebas.prueba_almacen
-uv run python -m pruebas.prueba_calculos
-uv run python -m pruebas.prueba_pln_reglas
-uv run python -m pruebas.prueba_respuestas
-uv run python -m pruebas.prueba_asistente
-uv run python -m pruebas.prueba_app
-```
-
-No hace falta tener el modelo entrenado para correrlas.
-
 ## Estructura
 
 ```
@@ -80,8 +65,7 @@ app.py              rutas de la pagina (el chat)
 asistente.py        recibe el mensaje, decide que hacer y responde
 pln/                procesamiento de lenguaje natural (spaCy): intencion, monto, fecha, categoria, textos
 entrenamiento/      frases y programa para entrenar el modelo de intenciones
-finanzas/           datos, calculos y graficos
-pruebas/            pruebas
+finanzas/           datos y calculos (graficos.py esta vacio)
 templates/          paginas HTML
 static/             estilos
 ```

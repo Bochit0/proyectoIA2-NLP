@@ -95,8 +95,7 @@ def sumar_movimientos(datos, desde, hasta, tipo, categoria=None):
 
 def saldo_periodo(desde, hasta, hoy=None, ruta=almacen.RUTA_DATOS):
     # ingresos menos gastos, sin pasar de hoy
-    if hoy is None:
-        hoy = date.today()
+    hoy = hoy or date.today()
     hasta = min(hasta, hoy.isoformat())
 
     datos = almacen.cargar_datos(ruta)
@@ -106,14 +105,12 @@ def saldo_periodo(desde, hasta, hoy=None, ruta=almacen.RUTA_DATOS):
 
 
 def saldo(hoy=None, ruta=almacen.RUTA_DATOS):
-    if hoy is None:
-        hoy = date.today()
+    hoy = hoy or date.today()
     return saldo_periodo(DESDE_SIEMPRE, hoy.isoformat(), hoy, ruta)
 
 
 def este_mes(hoy=None):
-    if hoy is None:
-        hoy = date.today()
+    hoy = hoy or date.today()
     return hoy.replace(day=1).isoformat(), hoy.isoformat()
 
 
@@ -127,8 +124,7 @@ def periodo_a_usar(desde, hasta, hoy):
 
 
 def total_gastado(desde=None, hasta=None, categoria=None, hoy=None, ruta=almacen.RUTA_DATOS):
-    if hoy is None:
-        hoy = date.today()
+    hoy = hoy or date.today()
     desde, hasta = periodo_a_usar(desde, hasta, hoy)
 
     datos = almacen.cargar_datos(ruta)
@@ -136,8 +132,7 @@ def total_gastado(desde=None, hasta=None, categoria=None, hoy=None, ruta=almacen
 
 
 def total_ingresado(desde=None, hasta=None, hoy=None, ruta=almacen.RUTA_DATOS):
-    if hoy is None:
-        hoy = date.today()
+    hoy = hoy or date.today()
     desde, hasta = periodo_a_usar(desde, hasta, hoy)
 
     datos = almacen.cargar_datos(ruta)
@@ -165,25 +160,12 @@ def tabla(desde=None, hasta=None, tipo=None, categoria=None, hoy=None, ruta=alma
     # tipo: "gasto", "ingreso" o None
     if tipo is not None and tipo not in almacen.TIPOS:
         raise ValueError(f"tipo invalido: {tipo}")
-    if hoy is None:
-        hoy = date.today()
+    hoy = hoy or date.today()
     desde, hasta = periodo_a_usar(desde, hasta, hoy)
 
     datos = almacen.cargar_datos(ruta)
-    filas = []
-    for movimiento in datos["movimientos"]:
-        if desde <= movimiento["fecha"] <= hasta:
-            filas.append(movimiento)
-    filas = filas + filas_ingresos_fijos(datos, desde, hasta)
-
-    resultado = []
-    for fila in filas:
-        if tipo is not None and fila["tipo"] != tipo:
-            continue
-        if categoria is not None and fila["categoria"] != categoria:
-            continue
-        resultado.append(fila)
-
+    filas = [m for m in datos["movimientos"] if desde <= m["fecha"] <= hasta]
+    filas += filas_ingresos_fijos(datos, desde, hasta)
+    filas = [f for f in filas if tipo in (None, f["tipo"]) and categoria in (None, f["categoria"])]
     # por fecha y por orden de anotacion
-    resultado.sort(key=lambda fila: (fila["fecha"], fila["id"] or 0))
-    return resultado
+    return sorted(filas, key=lambda fila: (fila["fecha"], fila["id"] or 0))

@@ -73,10 +73,7 @@ for _nombre, _datos in CATEGORIAS.items():
 _matcher = None
 
 # palabra -> categoria
-PALABRA_A_CATEGORIA = {}
-for _nombre, _datos in CATEGORIAS.items():
-    for _palabra in _datos["palabras"]:
-        PALABRA_A_CATEGORIA[_palabra] = _nombre
+PALABRA_A_CATEGORIA = {palabra: nombre for nombre, datos in CATEGORIAS.items() for palabra in datos["palabras"]}
 
 
 def crear_matcher(nlp):
@@ -89,38 +86,25 @@ def crear_matcher(nlp):
 def categoria_de_token(token):
     # lema o singular ("huevos" -> "huevo")
     texto = token.lower_
-    for opcion in (token.lemma_, texto, texto[:-1], texto[:-2]):
-        if opcion in PALABRA_A_CATEGORIA:
-            if opcion == texto[:-1] and not texto.endswith("s"):
-                continue
-            if opcion == texto[:-2] and not texto.endswith("es"):
-                continue
-            return PALABRA_A_CATEGORIA[opcion]
-    return None
+    opciones = [token.lemma_, texto]
+    if texto.endswith("s"):
+        opciones.append(texto[:-1])
+    if texto.endswith("es"):
+        opciones.append(texto[:-2])
+    return next((PALABRA_A_CATEGORIA[o] for o in opciones if o in PALABRA_A_CATEGORIA), None)
 
 
 def obtener_categoria(doc, nlp):
     if _matcher is None:
         crear_matcher(nlp)
 
-    for token in doc:
-        if token.lemma_ in VERBOS_PERDIDA:
-            return "perdida"
+    if any(token.lemma_ in VERBOS_PERDIDA for token in doc):
+        return "perdida"
 
-    # (posicion, categoria)
-    encontrados = []
-    for id_categoria, inicio, fin in _matcher(doc):
-        encontrados.append((inicio, nlp.vocab.strings[id_categoria]))
-    for token in doc:
-        categoria = categoria_de_token(token)
-        if categoria:
-            encontrados.append((token.i, categoria))
-
-    if not encontrados:
-        return None
-    # si hay varias, la primera que aparece
-    encontrados.sort()
-    return encontrados[0][1]
+    # (posicion, categoria); si hay varias, la primera que aparece
+    encontrados = [(inicio, nlp.vocab.strings[id_categoria]) for id_categoria, inicio, _ in _matcher(doc)]
+    encontrados += [(token.i, categoria_de_token(token)) for token in doc if categoria_de_token(token)]
+    return min(encontrados)[1] if encontrados else None
 
 
 def es_necesario(doc, categoria):

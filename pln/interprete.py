@@ -47,7 +47,9 @@ def buscar_numeros(doc):
                     i += 2
                 else:
                     break
-            numeros.append((inicio, i, palabras_a_numero(palabras)))
+            valor = palabras_a_numero(palabras)
+            if valor is not None:
+                numeros.append((inicio, i, valor))
         elif token.like_num and any(c.isdigit() for c in token.text):
             valor = texto_a_numero(token.text)
             if valor is not None:
@@ -72,15 +74,9 @@ def extraer_monto(doc):
         return None
 
     # se prefiere el numero pegado a "bs"
-    elegido = candidatos[0]
-    for inicio, fin, valor in candidatos:
-        despues = fin + 1 < len(doc) and doc[fin + 1].lower_ == "bs"
-        antes = inicio > 0 and doc[inicio - 1].lower_ == "bs"
-        if despues or antes:
-            elegido = (inicio, fin, valor)
-            break
-
-    monto = round(elegido[2], 2)
+    junto_a_bs = [n for n in candidatos if "bs" in (doc[n[0] - 1].lower_ if n[0] > 0 else "",
+                                                     doc[n[1] + 1].lower_ if n[1] + 1 < len(doc) else "")]
+    monto = round((junto_a_bs or candidatos)[0][2], 2)
     if monto == int(monto):
         monto = int(monto)
     return monto
@@ -157,8 +153,7 @@ def extraer_tipo_tabla(doc):
 
 
 def extraer_datos(texto, hoy=None):
-    if hoy is None:
-        hoy = date.today()
+    hoy = hoy or date.today()
     doc = nlp(normalizar(texto))
 
     fecha = fechas.obtener_fecha(doc, hoy)
@@ -166,11 +161,7 @@ def extraer_datos(texto, hoy=None):
     categoria = categorias.obtener_categoria(doc, nlp)
 
     if periodo is not None:
-        periodo = {
-            "nombre": periodo["nombre"],
-            "desde": periodo["desde"].isoformat(),
-            "hasta": periodo["hasta"].isoformat(),
-        }
+        periodo = dict(periodo, desde=periodo["desde"].isoformat(), hasta=periodo["hasta"].isoformat())
 
     return {
         "monto": extraer_monto(doc),
