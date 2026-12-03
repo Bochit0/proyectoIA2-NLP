@@ -1,10 +1,11 @@
 # Pruebas de las reglas de PLN (monto, fecha, categoria, periodo)
-# Ejecutar desde la carpeta del proyecto:  python -m pruebas.prueba_pln_reglas
 # "hoy" es el lunes 30/11/2026
 
 import json
 import os
 from datetime import date
+
+import pytest
 
 from pln.interprete import extraer_datos, extraer_ingreso_fijo, hay_varios_gastos
 
@@ -193,86 +194,43 @@ TIPOS_DE_TABLA = [
 ]
 
 
-def probar_gastos():
-    errores = 0
-    for frase, monto, fecha, futuro, categoria, necesario in GASTOS:
-        datos = extraer_datos(frase, HOY)
-        esperado = (monto, fecha, futuro, categoria, necesario)
-        obtenido = (datos["monto"], datos["fecha"], datos["futuro"], datos["categoria"], datos["necesario"])
-        if esperado != obtenido:
-            errores += 1
-            print(f"FALLA: {frase}\n   esperado {esperado}\n   obtenido {obtenido}")
-    return errores
+@pytest.mark.parametrize("frase, monto, fecha, futuro, categoria, necesario", GASTOS)
+def prueba_gastos(frase, monto, fecha, futuro, categoria, necesario):
+    datos = extraer_datos(frase, HOY)
+    obtenido = (datos["monto"], datos["fecha"], datos["futuro"], datos["categoria"], datos["necesario"])
+    assert obtenido == (monto, fecha, futuro, categoria, necesario)
 
 
-def probar_periodos():
-    errores = 0
-    for frase, nombre, desde, hasta in PERIODOS:
-        periodo = extraer_datos(frase, HOY)["periodo"]
-        # sin periodo se espera (None, None, None)
-        if periodo is None:
-            obtenido = (None, None, None)
-        else:
-            obtenido = (periodo["nombre"], periodo["desde"], periodo["hasta"])
-        esperado = (nombre, desde, hasta)
-        if esperado != obtenido:
-            errores += 1
-            print(f"FALLA: {frase}\n   esperado {esperado}\n   obtenido {obtenido}")
-    return errores
+@pytest.mark.parametrize("frase, nombre, desde, hasta", PERIODOS)
+def prueba_periodos(frase, nombre, desde, hasta):
+    periodo = extraer_datos(frase, HOY)["periodo"] or {"nombre": None, "desde": None, "hasta": None}
+    assert (periodo["nombre"], periodo["desde"], periodo["hasta"]) == (nombre, desde, hasta)
 
 
-def probar_categorias_nombradas():
-    errores = 0
-    for frase, categoria in CATEGORIAS_NOMBRADAS:
-        obtenido = extraer_datos(frase, HOY)["categoria"]
-        if obtenido != categoria:
-            errores += 1
-            print(f"FALLA: {frase}\n   esperado {categoria}\n   obtenido {obtenido}")
-    return errores
+@pytest.mark.parametrize("frase, categoria", CATEGORIAS_NOMBRADAS)
+def prueba_categorias_nombradas(frase, categoria):
+    assert extraer_datos(frase, HOY)["categoria"] == categoria
 
 
-def probar_tipos_de_tabla():
-    errores = 0
-    for frase, tipo in TIPOS_DE_TABLA:
-        obtenido = extraer_datos(frase, HOY)["tipo_tabla"]
-        if obtenido != tipo:
-            errores += 1
-            print(f"FALLA: {frase}\n   esperado {tipo}\n   obtenido {obtenido}")
-    return errores
+@pytest.mark.parametrize("frase, tipo", TIPOS_DE_TABLA)
+def prueba_tipos_de_tabla(frase, tipo):
+    assert extraer_datos(frase, HOY)["tipo_tabla"] == tipo
 
 
-def probar_varios_gastos():
-    errores = 0
-    for frase, esperado in VARIOS_GASTOS:
-        if hay_varios_gastos(frase) != esperado:
-            errores += 1
-            print(f"FALLA: {frase}\n   esperado {esperado}\n   obtenido {not esperado}")
+@pytest.mark.parametrize("frase, esperado", VARIOS_GASTOS)
+def prueba_varios_gastos(frase, esperado):
+    assert hay_varios_gastos(frase) == esperado
 
+
+def prueba_frases_de_entrenamiento_no_son_varios_gastos():
     ruta = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "entrenamiento", "frases.json")
     with open(ruta, encoding="utf-8") as archivo:
         for frases in json.load(archivo).values():
             for frase in frases:
-                if hay_varios_gastos(frase):
-                    errores += 1
-                    print(f"FALLA: {frase}\n   no deberia ser un mensaje con varios gastos")
-    return errores
+                assert not hay_varios_gastos(frase), frase
 
 
-def probar_ingresos_fijos():
-    errores = 0
-    for frase, nombre, frecuencia, monto in INGRESOS_FIJOS:
-        datos = extraer_ingreso_fijo(frase)
-        esperado = (nombre, frecuencia, monto)
-        obtenido = (datos["nombre"], datos["frecuencia"], datos["monto"])
-        if esperado != obtenido:
-            errores += 1
-            print(f"FALLA: {frase}\n   esperado {esperado}\n   obtenido {obtenido}")
-    return errores
-
-
-if __name__ == "__main__":
-    errores = (probar_gastos() + probar_periodos() + probar_categorias_nombradas()
-               + probar_tipos_de_tabla() + probar_varios_gastos() + probar_ingresos_fijos())
-    total = (len(GASTOS) + len(PERIODOS) + len(CATEGORIAS_NOMBRADAS) + len(TIPOS_DE_TABLA)
-             + len(VARIOS_GASTOS) + len(INGRESOS_FIJOS))
-    print(f"\n{total - errores} de {total} frases correctas")
+@pytest.mark.parametrize("frase, nombre, frecuencia, monto", INGRESOS_FIJOS)
+def prueba_ingresos_fijos(frase, nombre, frecuencia, monto):
+    datos = extraer_ingreso_fijo(frase)
+    assert (datos["nombre"], datos["frecuencia"], datos["monto"]) == (nombre, frecuencia, monto)

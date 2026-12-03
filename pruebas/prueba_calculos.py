@@ -1,5 +1,4 @@
 # Pruebas de finanzas/calculos.py y de fechas.sumar_meses
-# Ejecutar desde la carpeta del proyecto:  python -m pruebas.prueba_calculos
 # "hoy" es el lunes 30/11/2026
 
 import os
@@ -427,38 +426,3 @@ def prueba_tabla_cuadra_con_el_saldo():
             assert calculos.a_centavos(saldo) == ingresos - gastos
             assert calculos.a_centavos(calculos.total_ingresado(desde, hasta, hoy=HOY, ruta=ruta)) == ingresos
             assert calculos.a_centavos(calculos.total_gastado(desde, hasta, hoy=HOY, ruta=ruta)) == gastos
-
-
-if __name__ == "__main__":
-    pruebas = [
-        prueba_sumar_meses,
-        prueba_cobros_mensual,
-        prueba_cobros_semanal_y_quincenal,
-        prueba_cobros_quincenal,
-        prueba_quincenal_un_cobro_por_quincena,
-        prueba_cobros_ingreso_cerrado,
-        prueba_cobros_casos_raros,
-        prueba_frecuencia_invalida,
-        prueba_saldo_sin_datos,
-        prueba_saldo_datos_de_ejemplo,
-        prueba_saldo_la_mesada_cobra_cada_mes,
-        prueba_saldo_de_una_quincena,
-        prueba_saldo_no_cuenta_lo_futuro,
-        prueba_saldo_periodo,
-        prueba_cambio_y_fin_de_mesada,
-        prueba_sin_errores_de_decimales,
-        prueba_este_mes,
-        prueba_periodo_incompleto,
-        prueba_total_gastado,
-        prueba_total_ingresado,
-        prueba_total_de_siempre,
-        prueba_tabla,
-        prueba_tabla_mismo_dia_en_orden_de_anotacion,
-        prueba_tabla_incluye_los_dos_extremos,
-        prueba_tabla_cruza_el_cambio_de_año,
-        prueba_tabla_cuadra_con_el_saldo,
-    ]
-    for prueba in pruebas:
-        prueba()
-        print("OK ", prueba.__name__)
-    print(f"\n{len(pruebas)} pruebas pasaron")

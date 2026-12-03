@@ -1,5 +1,4 @@
 # Pruebas de pln/respuestas.py (los textos que dice el chat)
-# Ejecutar desde la carpeta del proyecto:  python -m pruebas.prueba_respuestas
 # "hoy" es el lunes 30/11/2026
 
 import json
@@ -158,24 +157,3 @@ def prueba_los_textos_fijos_no_estan_vacios():
                   respuestas.NADA_PARA_BORRAR, respuestas.SIN_INGRESOS_FIJOS):
         assert len(texto) > 10
     assert "python -m entrenamiento.entrenar" in respuestas.SIN_MODELO
-
-
-if __name__ == "__main__":
-    pruebas = [
-        prueba_bs,
-        prueba_fechas,
-        prueba_periodos,
-        prueba_saldo,
-        prueba_gasto_anotado,
-        prueba_ingresos,
-        prueba_total_gastado,
-        prueba_tabla,
-        prueba_borrar_y_categoria,
-        prueba_confirmacion,
-        prueba_todas_las_intenciones_tienen_texto,
-        prueba_los_textos_fijos_no_estan_vacios,
-    ]
-    for prueba in pruebas:
-        prueba()
-        print("OK ", prueba.__name__)
-    print(f"\n{len(pruebas)} pruebas pasaron")

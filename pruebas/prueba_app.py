@@ -1,5 +1,4 @@
 # Pruebas de app.py (las rutas de la pagina del chat)
-# Ejecutar desde la carpeta del proyecto:  python -m pruebas.prueba_app
 # Usa el cliente de pruebas de Flask, un clasificador de mentira y un datos.json temporal
 
 import json
@@ -7,11 +6,19 @@ import os
 import tempfile
 from datetime import date
 
+import pytest
+
 import app as pagina
 from finanzas import almacen
 from pln import clasificador, respuestas
 
 PREDECIR_VERDADERO = clasificador.predecir_intencion
+
+
+@pytest.fixture(autouse=True)
+def devolver_clasificador():
+    yield
+    clasificador.predecir_intencion = PREDECIR_VERDADERO
 
 
 def preparar(carpeta, intencion="registrar_gasto", confianza=0.9):
@@ -205,28 +212,3 @@ def prueba_los_datos_de_verdad_no_se_tocan():
         cliente.post("/mensaje", data={"texto": "gasté 2 bs en pan"})
     despues = open(almacen.RUTA_DATOS, "rb").read() if os.path.exists(almacen.RUTA_DATOS) else None
     assert antes == despues
-
-
-if __name__ == "__main__":
-    pruebas = [
-        prueba_pagina_inicial,
-        prueba_ejemplos_para_empezar,
-        prueba_las_rutas_que_cambian_cosas_solo_aceptan_post,
-        prueba_mensaje_registra_un_gasto,
-        prueba_botones,
-        prueba_lo_pendiente_pasa_de_un_mensaje_al_otro,
-        prueba_confirmar_con_botones,
-        prueba_tabla_en_la_pagina,
-        prueba_una_tabla_larga_no_llena_la_pagina,
-        prueba_mensaje_vacio_y_texto_peligroso,
-        prueba_borrar_la_conversacion,
-        prueba_modelo_sin_entrenar,
-        prueba_los_datos_de_verdad_no_se_tocan,
-    ]
-    try:
-        for prueba in pruebas:
-            prueba()
-            print("OK ", prueba.__name__)
-    finally:
-        clasificador.predecir_intencion = PREDECIR_VERDADERO
-    print(f"\n{len(pruebas)} pruebas pasaron")

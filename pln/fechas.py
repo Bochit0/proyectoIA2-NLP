@@ -1,6 +1,9 @@
 # Fechas a partir del texto ("ayer", "el lunes", "hace 3 dias")
 
+from calendar import monthrange
 from datetime import date, timedelta
+
+from dateutil.relativedelta import relativedelta
 
 from pln.numeros import texto_a_numero
 
@@ -146,31 +149,17 @@ def obtener_fecha(doc, hoy=None):
     return {"fecha": hoy, "futuro": False}
 
 
+# si el dia no existe se usa el ultimo (31/01 + 1 mes = 28/02)
 def restar_meses(fecha, meses):
-    mes = fecha.month - meses
-    año = fecha.year
-    while mes <= 0:
-        mes += 12
-        año -= 1
-    # si el dia no existe se usa el ultimo
-    dia = min(fecha.day, dias_del_mes(año, mes))
-    return date(año, mes, dia)
+    return fecha - relativedelta(months=meses)
 
 
 def sumar_meses(fecha, meses):
-    mes = fecha.month - 1 + meses
-    año = fecha.year + mes // 12
-    mes = mes % 12 + 1
-    dia = min(fecha.day, dias_del_mes(año, mes))
-    return date(año, mes, dia)
+    return fecha + relativedelta(months=meses)
 
 
 def dias_del_mes(año, mes):
-    if mes == 12:
-        siguiente = date(año + 1, 1, 1)
-    else:
-        siguiente = date(año, mes + 1, 1)
-    return (siguiente - timedelta(days=1)).day
+    return monthrange(año, mes)[1]
 
 
 def periodo(nombre, desde, hasta):

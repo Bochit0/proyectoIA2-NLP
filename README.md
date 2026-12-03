@@ -63,13 +63,10 @@ Si el modelo no esta seguro de la intencion, pregunta "quisiste decir...?". Si n
 Desde la carpeta del proyecto:
 
 ```bash
-uv run python -m pruebas.prueba_almacen
-uv run python -m pruebas.prueba_calculos
-uv run python -m pruebas.prueba_pln_reglas
-uv run python -m pruebas.prueba_respuestas
-uv run python -m pruebas.prueba_asistente
-uv run python -m pruebas.prueba_app
+uv run pytest
 ```
+
+Para un solo archivo: `uv run pytest pruebas/prueba_calculos.py` (con pip: `pytest`).
 
 No hace falta tener el modelo entrenado para correrlas.
 

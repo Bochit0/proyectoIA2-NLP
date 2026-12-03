@@ -1,5 +1,4 @@
 # Pruebas de finanzas/almacen.py
-# Ejecutar desde la carpeta del proyecto:  python -m pruebas.prueba_almacen
 
 import os
 import tempfile
@@ -138,22 +137,3 @@ def prueba_archivo_dañado():
         assert datos == {"ingresos_fijos": [], "movimientos": []}
         assert os.path.exists(os.path.join(carpeta, "datos_dañado.json"))
         assert not os.path.exists(ruta)
-
-
-if __name__ == "__main__":
-    pruebas = [
-        prueba_archivo_que_no_existe,
-        prueba_agregar_y_leer,
-        prueba_monto_invalido,
-        prueba_borrar_ultimo,
-        prueba_ingreso_fijo,
-        prueba_frecuencia_invalida,
-        prueba_cambiar_categoria,
-        prueba_guardado_a_prueba_de_fallos,
-        prueba_ruta_de_datos,
-        prueba_archivo_dañado,
-    ]
-    for prueba in pruebas:
-        prueba()
-        print("OK ", prueba.__name__)
-    print(f"\n{len(pruebas)} pruebas pasaron")

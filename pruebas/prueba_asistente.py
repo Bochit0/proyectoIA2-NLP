@@ -1,5 +1,4 @@
 # Pruebas de asistente.py (lo que responde el chat y lo que guarda)
-# Ejecutar desde la carpeta del proyecto:  python -m pruebas.prueba_asistente
 # Usa un clasificador de mentira (no hace falta el modelo entrenado). "hoy" es el lunes 30/11/2026.
 
 import json
@@ -581,37 +580,3 @@ def prueba_todas_las_intenciones_estan_cubiertas():
     with open(ruta, encoding="utf-8") as archivo:
         intenciones = set(json.load(archivo))
     assert set(asistente.MANEJADORES) == intenciones
-
-
-if __name__ == "__main__":
-    pruebas = [
-        prueba_gasto_con_categoria_conocida,
-        prueba_gasto_categoria_desconocida_y_cambio,
-        prueba_gasto_sin_monto,
-        prueba_mensaje_nuevo_descarta_lo_pendiente,
-        prueba_varios_gastos_en_un_mensaje,
-        prueba_gasto_futuro,
-        prueba_ingreso_futuro,
-        prueba_ingreso,
-        prueba_ingreso_fijo,
-        prueba_ingreso_fijo_repetido,
-        prueba_quitar_ingreso_fijo,
-        prueba_consultar_total,
-        prueba_consultar_saldo,
-        prueba_ver_tabla,
-        prueba_tabla_larga_se_muestra_por_partes,
-        prueba_tabla_larga_con_categoria,
-        prueba_totales_de_una_tabla_larga_cuentan_todo,
-        prueba_botones_de_tabla_que_no_sirven,
-        prueba_borrar_ultimo,
-        prueba_zonas_de_confianza,
-        prueba_respaldo_por_palabras_clave,
-        prueba_palabras_clave,
-        prueba_modelo_sin_entrenar,
-        prueba_ayuda_y_funciones_que_faltan,
-        prueba_todas_las_intenciones_estan_cubiertas,
-    ]
-    for prueba in pruebas:
-        prueba()
-        print("OK ", prueba.__name__)
-    print(f"\n{len(pruebas)} pruebas pasaron")
