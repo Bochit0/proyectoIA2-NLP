@@ -47,7 +47,9 @@ def buscar_numeros(doc):
                     i += 2
                 else:
                     break
-            numeros.append((inicio, i, palabras_a_numero(palabras)))
+            valor = palabras_a_numero(palabras)
+            if valor is not None:
+                numeros.append((inicio, i, valor))
         elif token.like_num and any(c.isdigit() for c in token.text):
             valor = texto_a_numero(token.text)
             if valor is not None:
