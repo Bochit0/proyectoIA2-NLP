@@ -141,7 +141,7 @@ def consultar_saldo(texto, hoy, ruta, datos=None):
     periodo = datos["periodo"]
     # sin periodo o de un solo dia: saldo de siempre
     if periodo is None or periodo["nombre"] == "en total" or periodo["desde"] == periodo["hasta"]:
-        return hacer_respuesta(respuestas.saldo_total(calculos.saldo(hoy, ruta)))
+        return hacer_respuesta(respuestas.saldo_texto(calculos.saldo(hoy, ruta)))
 
     desde, hasta, nombre = periodo["desde"], periodo["hasta"], periodo["nombre"]
     ingresado = calculos.total_ingresado(desde, hasta, hoy, ruta)
@@ -303,8 +303,7 @@ def cambiar_categoria_con_boton(valor, ruta):
 
 
 def responder(texto, pendiente=None, hoy=None, ruta=almacen.RUTA_DATOS, predecir=None):
-    if hoy is None:
-        hoy = date.today()
+    hoy = hoy or date.today()
     if predecir is None:
         predecir = clasificador.predecir_intencion
     if not texto.strip():
@@ -338,8 +337,7 @@ def responder(texto, pendiente=None, hoy=None, ruta=almacen.RUTA_DATOS, predecir
 
 
 def elegir(valor, pendiente=None, hoy=None, ruta=almacen.RUTA_DATOS):
-    if hoy is None:
-        hoy = date.today()
+    hoy = hoy or date.today()
     if valor.startswith("mas:"):
         return mostrar_anteriores(valor, hoy, ruta)
     if valor in ("si", "no"):

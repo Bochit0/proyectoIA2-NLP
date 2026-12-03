@@ -76,15 +76,9 @@ def bs(monto):
 def fecha_corta(fecha, hoy):
     # "hoy", "ayer" o "29/11"
     dia = date.fromisoformat(fecha)
-    diferencia = (dia - hoy).days
-    if diferencia == 0:
-        return "hoy"
-    if diferencia == -1:
-        return "ayer"
-    if diferencia == -2:
-        return "anteayer"
-    if diferencia == 1:
-        return "mañana"
+    cercana = {0: "hoy", -1: "ayer", -2: "anteayer", 1: "mañana"}.get((dia - hoy).days)
+    if cercana:
+        return cercana
     if dia.year != hoy.year:
         return f"{dia.day:02d}/{dia.month:02d}/{dia.year}"
     return f"{dia.day:02d}/{dia.month:02d}"
@@ -119,11 +113,7 @@ def periodo_con_de(nombre):
 
 
 def texto_frecuencia(frecuencia):
-    if frecuencia == "semanal":
-        return "cada semana"
-    if frecuencia == "quincenal":
-        return "dos veces al mes, una por quincena"
-    return "cada mes"
+    return {"semanal": "cada semana", "quincenal": "dos veces al mes, una por quincena"}.get(frecuencia, "cada mes")
 
 
 def saldo_texto(saldo):
@@ -189,10 +179,6 @@ def total_gastado(total, categoria, nombre_periodo, por_defecto):
     if por_defecto:
         texto += " (Usé este mes porque no dijiste un periodo.)"
     return texto
-
-
-def saldo_total(saldo):
-    return saldo_texto(saldo)
 
 
 def saldo_de_periodo(nombre_periodo, ingresado, gastado, saldo):
