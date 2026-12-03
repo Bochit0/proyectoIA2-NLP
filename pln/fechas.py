@@ -3,7 +3,7 @@
 from calendar import monthrange
 from datetime import date, timedelta
 
-from dateutil.relativedelta import relativedelta
+from dateutil.relativedelta import relativedelta, weekdays
 
 from pln.numeros import texto_a_numero
 
@@ -18,8 +18,13 @@ MESES = {
     "octubre": 10, "noviembre": 11, "diciembre": 12,
 }
 
-UNIDADES_DIAS = {"dia": 1, "día": 1, "dias": 1, "días": 1, "semana": 7, "semanas": 7}
-UNIDADES_MESES = {"mes": 1, "meses": 1}
+DIAS_ATRAS = {"anteayer": 2, "antier": 2, "ayer": 1, "anoche": 1}
+
+DIA = relativedelta(days=1)
+SEMANA = relativedelta(weeks=1)
+MES = relativedelta(months=1)
+UNIDADES = {"dia": DIA, "día": DIA, "dias": DIA, "días": DIA, "semana": SEMANA, "semanas": SEMANA,
+            "mes": MES, "meses": MES}
 
 # "esta mañana" es hoy
 ANTES_DE_MAÑANA_HOY = {"esta", "la", "de", "por", "en"}
@@ -65,95 +70,63 @@ def hay_futuro(doc):
             return True
         # "voy a gastar", "vamos a pagar"
         if token.lemma_ == "ir" and token.i + 2 < len(doc):
-            siguiente = doc[token.i + 1]
-            despues = doc[token.i + 2]
-            if siguiente.lower_ == "a" and "Inf" in despues.morph.get("VerbForm"):
+            if doc[token.i + 1].lower_ == "a" and "Inf" in doc[token.i + 2].morph.get("VerbForm"):
                 return True
     return False
 
 
-def palabras_de(doc):
-    return [token.lower_ for token in doc]
-
-
-def buscar_cantidad_antes_de(palabras, unidades):
-    # "3 dias", "tres semanas" -> (posicion, numero, unidad)
+def buscar_cantidad(palabras):
+    # "hace 3 dias" -> ("hace", 3, "dias")
     for i in range(1, len(palabras)):
-        if palabras[i] in unidades:
-            numero = texto_a_numero(palabras[i - 1])
-            if numero is not None:
-                return i - 1, int(numero), palabras[i]
+        numero = texto_a_numero(palabras[i - 1]) if palabras[i] in UNIDADES else None
+        if numero is not None:
+            return (palabras[i - 2] if i > 1 else None), int(numero), palabras[i]
     return None
 
 
-def ultimo_dia_semana(hoy, dia_semana):
-    # el ultimo "lunes" antes de hoy
-    diferencia = (hoy.weekday() - dia_semana) % 7
-    if diferencia == 0:
-        diferencia = 7
-    return hoy - timedelta(days=diferencia)
+def dias_atras(palabras):
+    return next((n for palabra, n in DIAS_ATRAS.items() if palabra in palabras), None)
 
 
-def proximo_dia_semana(hoy, dia_semana):
-    diferencia = (dia_semana - hoy.weekday()) % 7
-    if diferencia == 0:
-        diferencia = 7
-    return hoy + timedelta(days=diferencia)
-
-
-def mañana_es_de_hoy(palabras, i):
-    return i > 0 and palabras[i - 1] in ANTES_DE_MAÑANA_HOY
+def dia_semana(hoy, palabras, sentido):
+    # el ultimo (-1) o el proximo (1) "lunes" sin contar hoy; None si no dice un dia
+    dia = next((DIAS_SEMANA[p] for p in palabras if p in DIAS_SEMANA), None)
+    if dia is None:
+        return None
+    return hoy + relativedelta(days=sentido, weekday=weekdays[dia](sentido))
 
 
 def obtener_fecha(doc, hoy=None):
     # devuelve {"fecha": date, "futuro": bool}
-    if hoy is None:
-        hoy = date.today()
-    palabras = palabras_de(doc)
+    hoy = hoy or date.today()
+    palabras = [token.lower_ for token in doc]
     pasado = hay_pasado(doc)
+    futuro = hay_futuro(doc) and not pasado
 
-    if "anteayer" in palabras or "antier" in palabras:
-        return {"fecha": hoy - timedelta(days=2), "futuro": False}
-    if "ayer" in palabras or "anoche" in palabras:
-        return {"fecha": hoy - timedelta(days=1), "futuro": False}
+    atras = dias_atras(palabras)
+    cantidad = buscar_cantidad(palabras)
+    if atras is None and cantidad and cantidad[0] == "hace":
+        return {"fecha": hoy - UNIDADES[cantidad[2]] * cantidad[1], "futuro": False}
+    if atras is not None:
+        return {"fecha": hoy - timedelta(days=atras), "futuro": False}
 
-    # "hace 3 dias", "hace una semana"
-    if "hace" in palabras:
-        encontrado = buscar_cantidad_antes_de(palabras, UNIDADES_DIAS)
-        if encontrado and encontrado[0] > 0 and palabras[encontrado[0] - 1] == "hace":
-            _, numero, unidad = encontrado
-            return {"fecha": hoy - timedelta(days=numero * UNIDADES_DIAS[unidad]), "futuro": False}
+    proximo = futuro or (any(p in PALABRAS_PROXIMO for p in palabras) and not pasado)
+    dia = dia_semana(hoy, palabras, 1 if proximo else -1)
+    if dia:
+        return {"fecha": dia, "futuro": proximo}
 
-    for i, palabra in enumerate(palabras):
-        if palabra in DIAS_SEMANA:
-            dia = DIAS_SEMANA[palabra]
-            proximo = any(p in PALABRAS_PROXIMO for p in palabras)
-            if (hay_futuro(doc) or proximo) and not pasado:
-                return {"fecha": proximo_dia_semana(hoy, dia), "futuro": True}
-            return {"fecha": ultimo_dia_semana(hoy, dia), "futuro": False}
-
-    if "pasado" in palabras and "mañana" in palabras:
-        if palabras.index("pasado") + 1 == palabras.index("mañana"):
-            return {"fecha": hoy + timedelta(days=2), "futuro": True}
-
+    if ("pasado", "mañana") in zip(palabras, palabras[1:]):
+        return {"fecha": hoy + timedelta(days=2), "futuro": True}
     if "mañana" in palabras:
         i = palabras.index("mañana")
-        # "mañana gaste" (en pasado) fue hoy
-        if mañana_es_de_hoy(palabras, i) or pasado:
+        # "esta mañana" o "mañana gaste" (en pasado) es hoy
+        if pasado or (i > 0 and palabras[i - 1] in ANTES_DE_MAÑANA_HOY):
             return {"fecha": hoy, "futuro": False}
         return {"fecha": hoy + timedelta(days=1), "futuro": True}
-
-    if hay_futuro(doc) and not pasado:
-        return {"fecha": hoy, "futuro": True}
-
-    return {"fecha": hoy, "futuro": False}
+    return {"fecha": hoy, "futuro": futuro}
 
 
 # si el dia no existe se usa el ultimo (31/01 + 1 mes = 28/02)
-def restar_meses(fecha, meses):
-    return fecha - relativedelta(months=meses)
-
-
 def sumar_meses(fecha, meses):
     return fecha + relativedelta(months=meses)
 
@@ -166,92 +139,64 @@ def periodo(nombre, desde, hasta):
     return {"nombre": nombre, "desde": desde, "hasta": hasta}
 
 
-def hay_en_total(palabras):
-    texto = " " + " ".join(palabras) + " "
-    return any(f" {expresion} " in texto for expresion in EXPRESIONES_EN_TOTAL)
-
-
 def obtener_periodo(doc, hoy=None):
     # None si la frase no dice un periodo
-    if hoy is None:
-        hoy = date.today()
-    palabras = palabras_de(doc)
+    hoy = hoy or date.today()
+    palabras = [token.lower_ for token in doc]
     pasado = any(p in PALABRAS_PASADO for p in palabras)
 
-    # "ultimos 6 meses", "3 semanas" (pero no "hace 3 dias")
-    encontrado = buscar_cantidad_antes_de(palabras, UNIDADES_MESES)
-    if encontrado and not (encontrado[0] > 0 and palabras[encontrado[0] - 1] == "hace"):
-        _, numero, _ = encontrado
-        return periodo(f"los ultimos {numero} meses", restar_meses(hoy, numero) + timedelta(days=1), hoy)
-
-    encontrado = buscar_cantidad_antes_de(palabras, UNIDADES_DIAS)
-    if encontrado:
-        posicion, numero, unidad = encontrado
-        dias = numero * UNIDADES_DIAS[unidad]
-        if posicion > 0 and palabras[posicion - 1] == "hace":
-            dia = hoy - timedelta(days=dias)
+    cantidad = buscar_cantidad(palabras)
+    if cantidad:
+        antes, numero, unidad = cantidad
+        if antes == "hace":
+            dia = hoy - UNIDADES[unidad] * numero
             return periodo(f"hace {numero} {unidad}", dia, dia)
-        return periodo(f"los ultimos {numero} {unidad}", hoy - timedelta(days=dias - 1), hoy)
+        return periodo(f"los ultimos {numero} {unidad}", hoy - UNIDADES[unidad] * numero + DIA, hoy)
 
-    if "hoy" in palabras:
-        return periodo("hoy", hoy, hoy)
-    if "anteayer" in palabras or "antier" in palabras:
-        dia = hoy - timedelta(days=2)
-        return periodo("anteayer", dia, dia)
-    if "ayer" in palabras or "anoche" in palabras:
-        dia = hoy - timedelta(days=1)
-        return periodo("ayer", dia, dia)
+    atras = 0 if "hoy" in palabras else dias_atras(palabras)
+    if atras is not None:
+        dia = hoy - timedelta(days=atras)
+        return periodo(("hoy", "ayer", "anteayer")[atras], dia, dia)
 
-    for palabra in palabras:
-        if palabra in DIAS_SEMANA:
-            dia = ultimo_dia_semana(hoy, DIAS_SEMANA[palabra])
-            return periodo(f"el {palabra}", dia, dia)
+    dia = dia_semana(hoy, palabras, -1)
+    if dia:
+        return periodo(f"el {next(p for p in palabras if p in DIAS_SEMANA)}", dia, dia)
 
     if "semana" in palabras:
         lunes = hoy - timedelta(days=hoy.weekday())
         if pasado:
-            return periodo("la semana pasada", lunes - timedelta(days=7), lunes - timedelta(days=1))
+            return periodo("la semana pasada", lunes - SEMANA, lunes - DIA)
         return periodo("esta semana", lunes, hoy)
 
     if "quincena" in palabras:
-        # primera quincena del 1 al 15, segunda del 16 a fin de mes
-        if hoy.day <= 15:
-            inicio = hoy.replace(day=1)
-            if pasado:
-                mes_anterior = restar_meses(inicio, 1)
-                fin = mes_anterior.replace(day=dias_del_mes(mes_anterior.year, mes_anterior.month))
-                return periodo("la quincena pasada", mes_anterior.replace(day=16), fin)
-        else:
-            inicio = hoy.replace(day=16)
-            if pasado:
-                return periodo("la quincena pasada", hoy.replace(day=1), hoy.replace(day=15))
+        # del 1 al 15 y del 16 a fin de mes
+        inicio = hoy.replace(day=1 if hoy.day <= 15 else 16)
+        if pasado:
+            fin = inicio - DIA
+            return periodo("la quincena pasada", fin.replace(day=1 if fin.day <= 15 else 16), fin)
         return periodo("esta quincena", inicio, hoy)
 
-    for palabra in palabras:
-        if palabra in MESES:
-            mes = MESES[palabra]
-            # si el mes todavia no llego, es del año pasado
-            año = hoy.year if mes <= hoy.month else hoy.year - 1
-            fin = date(año, mes, dias_del_mes(año, mes))
-            return periodo(palabra, date(año, mes, 1), min(fin, hoy))
+    nombre = next((p for p in palabras if p in MESES), None)
+    if nombre:
+        # si el mes todavia no llego, es del año pasado
+        inicio = date(hoy.year if MESES[nombre] <= hoy.month else hoy.year - 1, MESES[nombre], 1)
+        return periodo(nombre, inicio, min(inicio + relativedelta(day=31), hoy))
 
     if "mes" in palabras:
         inicio = hoy.replace(day=1)
         if pasado:
-            anterior = restar_meses(inicio, 1)
-            fin = inicio - timedelta(days=1)
-            return periodo("el mes pasado", anterior, fin)
+            return periodo("el mes pasado", inicio - MES, inicio - DIA)
         return periodo("este mes", inicio, hoy)
 
     if "semestre" in palabras:
-        return periodo("los ultimos 6 meses", restar_meses(hoy, 6) + timedelta(days=1), hoy)
+        return periodo("los ultimos 6 meses", hoy - MES * 6 + DIA, hoy)
 
     if "año" in palabras:
         if pasado:
             return periodo("el año pasado", date(hoy.year - 1, 1, 1), date(hoy.year - 1, 12, 31))
         return periodo("este año", date(hoy.year, 1, 1), hoy)
 
-    if hay_en_total(palabras):
+    texto = f" {' '.join(palabras)} "
+    if any(f" {expresion} " in texto for expresion in EXPRESIONES_EN_TOTAL):
         return periodo("en total", DESDE_SIEMPRE, hoy)
-
     return None

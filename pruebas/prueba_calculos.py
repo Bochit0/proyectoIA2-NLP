@@ -48,8 +48,6 @@ def prueba_sumar_meses():
     assert fechas.sumar_meses(date(2024, 1, 31), 1) == date(2024, 2, 29)
     # meses negativos van hacia atras
     assert fechas.sumar_meses(date(2026, 1, 15), -1) == date(2025, 12, 15)
-    for fecha, meses in [(date(2026, 11, 30), 3), (date(2026, 3, 31), 1), (date(2026, 1, 31), 13)]:
-        assert fechas.sumar_meses(fecha, -meses) == fechas.restar_meses(fecha, meses)
 
 
 def prueba_cobros_mensual():
